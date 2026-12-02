@@ -38,6 +38,24 @@ has to do.
 
 ## Unreleased
 
+### The human sign-off before a merge is off
+
+**What.** `.claude/rules/approvers.json` now says `required: false` and `protected: false`. A merge
+needs a recorded code review on its head commit and nothing from a person: no sign-off, no "merge".
+Under autopilot a session goes from a green review to the merge by itself. The working agreements
+(section 3) carry the rule; the operating model, onboarding and `CLAUDE.md` point at it.
+
+**Why.** Diego, the only developer and the named approver, decided it in session on 2026-12-02.
+
+**Decisions.** The code review before a merge, the deny list and the worker ceiling's lists are
+unchanged. A merge to `main` deploys to production by itself, so a green review followed by the
+autopilot merge is a production deploy with no person in between. That consequence is recorded in
+`docs/debt-register.md` for Diego to confirm; the decision was not changed on its account.
+
+**Breaking.** None.
+
+**Links.** Branch `zero-no-signoff`; no pull request yet.
+
 ### Zero adopted: working agreements, records, gates and procedures
 
 **What.** The repository now carries its rules (`docs/working-agreements.md`, `CLAUDE.md`), a deny
@@ -52,7 +70,7 @@ opens with them in front of it.
 **Decisions.** Installed without an interview, from what the repository says: what it could not
 answer is written as not known rather than guessed (`docs/debt-register.md`). The four rules that
 need a tracker were declined. The rollback gate is off because there is no staging to rehearse on.
-The human sign-off before a merge is on, by `diegofal`.
+The human sign-off before a merge is on, by `diegofal` (turned off on 2026-12-02: the entry above).
 
 **Breaking.** None.
 

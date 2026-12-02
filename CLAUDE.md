@@ -100,7 +100,8 @@ suite are not either.
 
 Written at install from the commits and the docs; nobody was asked. Add what surprised you.
 
-- **A merge to `main` is a production deploy.** There is no staging and no CI in between.
+- **A merge to `main` is a production deploy.** There is no staging and no CI in between, and no
+  person either: see the working agreements, section 3.
 - **A failed build looks like a healthy production.** When the new container does not start, Railway
   keeps the previous build serving, and `/api/health` stays green (`82d38f5`: the April build kept
   answering after the November one died at startup).

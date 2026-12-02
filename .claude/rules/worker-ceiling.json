@@ -10,7 +10,7 @@
   "_handover": "Opened for Diego on 2026-12-01 (the recommended answer): the move to the handover status at the end of finish-ticket, with its cost line. A person still reads the handover.",
   "_log-pr": "Opened for Diego on 2026-12-01 (the recommended answer): the work-log pull request finish-ticket opens. It merges through the ordinary review gate.",
   "_ledger-push": "Opened for Diego on 2026-12-01 (the recommended answer): the commit and push ledger-rows.afterPass makes after the worker's own review pass, so the rows do not pile up uncommitted in the main checkout. Never the rows pull request itself.",
-  "_closed": "Deliberately not opened: sign-off, merge, decisions, deploy-staging, prepass-skip, another-round, sign-in-capture, dev-operations, terraform-operations. A merge to main is a production deploy here, so merge and sign-off stay Diego's; there is no staging, no saved sign-in, no declared operation and no Terraform. To open one, add it to unreserved in a reviewed pull request with a dated _<action> note saying who opened it, when and why.",
+  "_closed": "Deliberately not opened: sign-off, merge, decisions, deploy-staging, prepass-skip, another-round, sign-in-capture, dev-operations, terraform-operations. A merge to main is a production deploy here, so a worker gets neither merge nor sign-off (a merge by a person's session follows docs/working-agreements.md, section 3, which asks for no sign-off since 2026-12-02); there is no staging, no saved sign-in, no declared operation and no Terraform. To open one, add it to unreserved in a reviewed pull request with a dated _<action> note saying who opened it, when and why.",
   "since": "2026-12-01",
   "by": "Diego",
   "verify": "node <zero plugin>/scripts/worker-checklist.cjs <ticket>"
