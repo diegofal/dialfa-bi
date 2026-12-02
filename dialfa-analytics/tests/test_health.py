@@ -91,3 +91,18 @@ def test_health_200_aunque_un_sondeo_explote(monkeypatch, caplog):
 def test_health_sin_bases_configuradas(monkeypatch):
     j = _app(monkeypatch).test_client().get("/api/health").get_json()
     assert j["database"] == "not configured" and j["xerp"] == "no configurado"
+
+
+def test_health_dice_el_commit_desplegado(monkeypatch):
+    # Railway pone RAILWAY_GIT_COMMIT_SHA en cada deploy hecho desde GitHub: es lo que deja afirmar qué commit corre
+    monkeypatch.setenv("RAILWAY_GIT_COMMIT_SHA", "0123456789abcdef0123456789abcdef01234567")
+    j = _app(monkeypatch).test_client().get("/api/health").get_json()
+    assert j["version"] == "0123456789abcdef0123456789abcdef01234567"
+
+
+def test_health_sin_commit_dice_unknown_y_no_un_numero_fijo(monkeypatch):
+    monkeypatch.delenv("RAILWAY_GIT_COMMIT_SHA", raising=False)
+    a = _app(monkeypatch)
+    assert a.test_client().get("/api/health").get_json()["version"] == "unknown"
+    monkeypatch.setenv("RAILWAY_GIT_COMMIT_SHA", "")      # vacía es lo mismo que ausente
+    assert a.test_client().get("/api/health").get_json()["version"] == "unknown"

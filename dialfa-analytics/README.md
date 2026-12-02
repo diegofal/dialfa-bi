@@ -1,288 +1,143 @@
 # Dialfa Business Intelligence Dashboard
 
-A comprehensive Python-based business intelligence dashboard for analyzing financial, inventory, and sales data from SPISA and xERP databases.
+A Flask app that reads Dialfa's sales base (Postgres on Railway) and the old xERP (Azure SQL
+Server) and shows finance, collections, inventory, sales and purchase-order analytics behind a
+login. It also answers agents: `POST /mcp` exposes the same commercial facts as read-only MCP tools
+([../docs/mcp.md](../docs/mcp.md)). It writes nothing to either base.
 
-## Features
+The repository's rules and commands are in [../CLAUDE.md](../CLAUDE.md); the deployment and every
+variable are in [../RAILWAY_SETUP.md](../RAILWAY_SETUP.md).
 
-### 📊 **Executive Dashboard**
-- Real-time key performance indicators
-- Interactive charts and visualizations
-- System health monitoring
-- Automated alerts and notifications
+## What it shows
 
-### 💰 **Financial Analytics**
-- Credit risk analysis
-- Cash flow forecasting
-- Customer profitability analysis
-- Accounts receivable aging
-- Payment trend analysis
+- **Executive dashboard** (`/`): key indicators, charts, alerts, system status.
+- **Financial** (`/financial/`): credit risk, cash flow, collections and expected collections,
+  receivables aging, customer profitability, billing by day and month.
+- **Inventory** (`/inventory/`): stock value and its evolution, slow-moving and out-of-stock
+  analysis, ABC analysis, reorder recommendations.
+- **Sales** (`/sales/`): monthly trends, customer segmentation, product performance, seasonality,
+  forecast.
+- **Purchase** (`/purchase/`): reorder analysis and supplier performance.
 
-### 📦 **Inventory Management**
-- Stock value analysis
-- Slow-moving and dead stock identification
-- ABC analysis
-- Reorder recommendations
-- Category-wise inventory breakdown
+## Technology
 
-### 📈 **Sales Analytics**
-- Monthly sales trends
-- Customer segmentation
-- Product performance analysis
-- Seasonal analysis
-- Sales forecasting
+- Python 3.11 in production (`../Dockerfile`), Flask, gunicorn
+- SQLAlchemy with psycopg2 for the sales base; pyodbc with the ODBC Driver 17 for SQL Server for xERP
+- pandas and numpy for the analysis, Plotly.js and Bootstrap 5 in the browser
+- Flask-Login for the login, Flask-Babel for Spanish and English, Flask-Caching (memory, or Redis)
 
-## Technology Stack
+## Run it locally
 
-- **Backend**: Python Flask
-- **Database**: SQL Server (SPISA & xERP)
-- **Data Analysis**: pandas, numpy
-- **Visualization**: Plotly.js
-- **Frontend**: HTML5, CSS3, Bootstrap 5, JavaScript
-- **Database Connectivity**: pyodbc
+Each block starts from the repository root.
 
-## Installation
+Install:
 
-### Prerequisites
-- Python 3.8 or higher
-- Access to SQL Server databases (SPISA & xERP)
-- ODBC Driver 17 for SQL Server
-
-### Quick Setup
-
-1. **Clone or extract the project**
-   ```bash
-   cd dialfa-analytics
-   ```
-
-2. **Run the setup script**
-   ```bash
-   python setup.py
-   ```
-
-3. **Start the dashboard**
-   ```bash
-   python app.py
-   ```
-   On Diego's PC the database URL is not in `.env`: it lives in Windows Credential Manager
-   (`pocs/dialfa-bi/SPISA_PG_URL`, see jarvisx `tools/secrets`), so start it with
-   `pocs-secrets run dialfa-bi python app.py`. It listens on 127.0.0.1 only; `DIALFA_HOST=0.0.0.0` shares it
-   on the network on purpose, and the debugger is on only with `FLASK_DEBUG=true`.
-   Logging in needs `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` (a hash from `python scripts/admin_hash.py`);
-   without them there is no admin and every login is refused. See `AUTHENTICATION.md`.
-
-4. **Open your browser**
-   ```
-   http://localhost:5000
-   ```
-
-### Manual Installation
-
-1. **Install Python dependencies**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-2. **Configure database connection**
-   - Everything comes from environment variables (see `config.py`); there are no default credentials:
-     - `SPISA_PG_URL`: the SPISA Postgres
-     - `DB_SERVER` (default `dialfa.database.windows.net`), `DB_USER`, `DB_PASSWORD`: Azure SQL (xERP);
-       without user/password xERP is "no configurado" and the app still starts
-
-3. **Test database connection**
-   ```bash
-   python -c "from database.connection import DatabaseManager; print('Connected!' if DatabaseManager().test_connection() else 'Failed!')"
-   ```
-
-## Project Structure
-
-```
-dialfa-analytics/
-├── app.py                 # Main Flask application
-├── config.py             # Configuration settings
-├── requirements.txt      # Python dependencies
-├── setup.py             # Setup script
-├── database/
-│   ├── connection.py    # Database connection manager
-│   └── queries.py       # SQL queries collection
-├── analytics/
-│   ├── financial.py     # Financial analysis module
-│   ├── inventory.py     # Inventory analysis module
-│   ├── sales.py         # Sales analysis module
-│   └── utils.py         # Utility functions
-├── routes/
-│   ├── dashboard.py     # Main dashboard routes
-│   ├── financial.py     # Financial routes
-│   ├── inventory.py     # Inventory routes
-│   └── sales.py         # Sales routes
-├── templates/
-│   ├── base.html        # Base template
-│   ├── dashboard.html   # Main dashboard
-│   └── error.html       # Error page
-├── static/
-│   ├── css/style.css    # Custom styles
-│   └── js/dashboard.js  # JavaScript functionality
-└── exports/             # Generated reports
+```bash
+cd dialfa-analytics && pip install -r requirements.txt
 ```
 
-## API Endpoints
+Tests (no database needed):
 
-### Dashboard
-- `GET /api/dashboard/overview` - Executive summary
-- `GET /api/dashboard/charts` - Chart data
-- `GET /api/dashboard/kpis` - Key performance indicators
-- `GET /api/dashboard/alerts` - System alerts
+```bash
+cd dialfa-analytics && python -m pytest tests -q
+```
 
-### Financial
-- `GET /financial/api/executive-summary` - Financial summary
-- `GET /financial/api/credit-risk` - Credit risk analysis
-- `GET /financial/api/cash-flow` - Cash flow data
-- `GET /financial/api/top-customers` - Top customers by balance
-- `GET /financial/api/customer-profitability` - Customer profitability
-- `GET /financial/api/aging-analysis` - AR aging analysis
+Start with no base: the app starts, and the dashboards and `/mcp` answer that the base is not
+configured.
 
-### Inventory
-- `GET /inventory/api/summary` - Inventory summary
-- `GET /inventory/api/top-stock-value` - Highest value products
-- `GET /inventory/api/slow-moving` - Slow-moving stock
-- `GET /inventory/api/category-analysis` - Category breakdown
-- `GET /inventory/api/reorder-recommendations` - Reorder suggestions
-- `GET /inventory/api/abc-analysis` - ABC analysis
+```bash
+cd dialfa-analytics && python app.py
+```
 
-### Sales
-- `GET /sales/api/summary` - Sales summary
-- `GET /sales/api/monthly-trends` - Monthly trends
-- `GET /sales/api/customer-segmentation` - Customer segments
-- `GET /sales/api/product-performance` - Product performance
-- `GET /sales/api/seasonal-analysis` - Seasonal patterns
+Then open http://localhost:5000. It listens on `127.0.0.1` only; `DIALFA_HOST=0.0.0.0` shares it
+on the network on purpose, and the debugger is on only with `FLASK_DEBUG=true`.
 
-## Key Business Insights
+On Diego's PC the database URL is not in a `.env`: it lives in Windows Credential Manager
+(`pocs/dialfa-bi/SPISA_PG_URL`, see jarvisx `tools/secrets`), so the app is started with
+`pocs-secrets run dialfa-bi python app.py`. **That reads the live sales base**: see
+`../docs/working-agreements.md`, section 6.
 
-### Financial Metrics
-- **$12.1M** total outstanding receivables
-- **$1.5M** overdue amounts requiring attention
-- **214** active customers with balances
-- Automated credit risk scoring and alerts
-
-### Inventory Optimization
-- **1,798** products in inventory
-- Dead stock identification (>365 days no sales)
-- Slow-moving stock analysis (>180 days)
-- ABC analysis for inventory prioritization
-
-### Sales Performance
-- Monthly and seasonal trend analysis
-- Customer segmentation (Champions, Loyal, At Risk, etc.)
-- Product performance tracking
-- Sales forecasting capabilities
+xERP needs the ODBC Driver 17 for SQL Server on the machine and an address its Azure firewall
+allows; without `DB_USER` and `DB_PASSWORD` it is "no configurado" and the app still starts.
 
 ## Configuration
 
-### Database Settings
-```python
-# config.py
-DB_SERVER = 'dialfa.database.windows.net'
-DB_USER = 'fp'
-DB_PASSWORD = 'Ab1234,,,'
-SPISA_DB = 'SPISA'
-XERP_DB = 'xERP'
-```
+Everything comes from environment variables, read in `config.py`, `auth/models.py`,
+`routes/mcp.py` and `cache_config.py`. There are no default credentials and no secret in the code.
+The full table, with what happens without each one, is in
+[../RAILWAY_SETUP.md](../RAILWAY_SETUP.md), "Variables". The ones a local run meets first:
 
-### Business Rules
+- `SPISA_PG_URL`: the sales base.
+- `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` (a hash from `python scripts/admin_hash.py`): without
+  them there is no admin and every login is refused. See `AUTHENTICATION.md`.
+- `SECRET_KEY`: signs the session cookie. Without it the app uses a random key and says so at
+  startup.
+- `DB_USER`, `DB_PASSWORD` (and `DB_SERVER`, which has a default): xERP.
+
+The business thresholds are constants in `config.py`:
+
 ```python
-# config.py
-HIGH_RISK_THRESHOLD = 0.5  # 50% overdue
+HIGH_RISK_THRESHOLD = 0.5    # 50% overdue
 MEDIUM_RISK_THRESHOLD = 0.2  # 20% overdue
-SLOW_MOVING_DAYS = 180  # Days without sales
-DEAD_STOCK_DAYS = 365  # Days without sales
+SLOW_MOVING_DAYS = 180       # days without sales
+DEAD_STOCK_DAYS = 365        # days without sales
 ```
 
-## Usage Examples
+## Layout
 
-### Running Specific Analyses
-
-```python
-from analytics.financial import FinancialAnalytics
-from database.connection import DatabaseManager
-
-# Initialize
-db = DatabaseManager()
-financial = FinancialAnalytics(db)
-
-# Get credit risk analysis
-risk_data = financial.get_credit_risk_analysis()
-
-# Get cash flow forecast
-cash_flow = financial.get_cash_flow_forecast(months=12)
+```
+dialfa-analytics/
+├── app.py              # create_app(), the health and system routes, the blueprints
+├── config.py           # the environment variables and the business constants
+├── cache_config.py     # the cache: memory, or Redis when REDIS_URL is set
+├── requirements.txt
+├── auth/               # the login (flask-login); the admin comes from the environment
+├── database/
+│   ├── readonly.py     # the read-only query to the sales base, used by /mcp and collections
+│   ├── connection.py   # the older manager the dashboards use, and the xERP probe
+│   └── queries.py      # the dashboards' SQL
+├── analytics/          # cobranzas.py and ventas.py (the MCP's numbers); financial, inventory,
+│                       # sales and purchase (the dashboards)
+├── routes/             # one blueprint per dashboard, mcp.py, retool_compat.py, cache_admin.py
+├── scripts/            # admin_hash.py, mcp_token.py
+├── templates/, static/ # the pages
+├── translations/       # Spanish and English
+└── tests/              # pytest, with fake rows; no database
 ```
 
-### Custom Queries
+## Routes
 
-```python
-# Execute custom SQL
-query = "SELECT COUNT(*) FROM Customers WHERE Type = 0"
-result = db.execute_query(query, 'SPISA')
-```
+Each dashboard's JSON endpoints are under its prefix (`/api/dashboard/...`, `/financial/api/...`,
+`/inventory/api/...`, `/sales/api/...`, `/purchase/api/...`), defined in the blueprint of the same
+name in `routes/`. `/api/retool/...` (`routes/retool_compat.py`) keeps the endpoints the old Retool
+screens called. `/mcp` is described in `../docs/mcp.md`.
 
-## Troubleshooting
+Health:
 
-### Common Issues
-
-1. **Database Connection Failed**
-   - Check network connectivity
-   - Verify credentials in `config.py`
-   - Ensure ODBC Driver 17 is installed
-
-2. **Import Errors**
-   - Run `pip install -r requirements.txt`
-   - Check Python version (3.8+ required)
-
-3. **Charts Not Loading**
-   - Check browser console for JavaScript errors
-   - Verify API endpoints are responding
-   - Clear browser cache
-
-### Health Check
 ```bash
 curl http://localhost:5000/api/health
 ```
 
-## Development
+It always answers 200 while the app answers, with `database` (`connected`, `disconnected` or
+`not configured`), `xerp` (`ok`, `no responde` or `no configurado`) and `version`: the commit the
+container was built from on Railway, `unknown` anywhere else.
 
-### Adding New Analytics
+## Troubleshooting
 
-1. Create analysis function in appropriate module
-2. Add route in corresponding routes file
-3. Update frontend to display results
-4. Add tests for new functionality
+1. **`database: disconnected` or `not configured`**: `SPISA_PG_URL` is wrong or missing in the
+   environment. Nothing is configured in `config.py` itself.
+2. **xERP "no responde"**: the Azure SQL firewall does not allow this address, or the ODBC Driver
+   17 is not installed. "no configurado" means `DB_USER` or `DB_PASSWORD` is missing.
+3. **Every login refused**: the log says which of `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` is
+   missing or malformed.
+4. **Import errors**: install the requirements again; production runs Python 3.11.
+5. **Charts not loading**: check the browser console and that the dashboard's `/api/...` endpoints
+   answer.
 
-### Database Schema Changes
+## More
 
-1. Update queries in `database/queries.py`
-2. Test with sample data
-3. Update documentation
+- `AUTHENTICATION.md`, `AUTH_SUMMARY.md`, `TESTING_AUTH.md`: the login.
+- `CACHING.md`, `CACHE_SUMMARY.md`: the cache.
+- `FILTROS_DATOS_REPORTES.md`: which rows each report filters.
 
-## Security Notes
-
-- Database credentials are stored in `config.py`
-- Use environment variables for production
-- Implement proper authentication for production use
-- Regular security updates recommended
-
-## Support
-
-For issues or questions:
-1. Check the troubleshooting section
-2. Review API endpoint documentation
-3. Check database connectivity
-4. Verify data availability
-
-## License
-
-Internal use only - Dialfa Business Intelligence Dashboard
-
----
-
-**Generated**: September 26, 2025  
-**Version**: 1.0.0  
-**Python**: 3.8+  
-**Databases**: SPISA, xERP
+Internal use only: Dialfa.

@@ -16,66 +16,83 @@ verify through what the app answers publicly and through its own shapes, **never
 base and never with a client's MCP token typed into a command**.
 
 This skill deploys nothing. It answers one question: **is production running the commit I think it
-is, and does the changed behaviour actually work there.** Today it can only answer the second half;
-step 3 says why.
+is, and does the changed behaviour actually work there.**
 
-The host below is the one this repository records (`DEPLOY_NOW.md`). It was not checked when this
-skill was written; if it does not answer, ask Diego for the current one and correct it here and in
-`.claude/zero.config.json`.
-
-```bash
-HOST=https://dialfa-bi-production.up.railway.app
-```
+The host in the blocks below is the one this repository records (`RAILWAY_SETUP.md`); it answered
+on 2026-12-02. If it stops answering, ask Diego for the current one and correct it here, in
+`RAILWAY_SETUP.md` and in `.claude/zero.config.json`.
 
 ## 0. Is a deploy in flight?
 
 Nothing in this repository can tell: there is no deploy announcement, no CI run to look at, and
 whether a build is running shows only in the Railway dashboard. A build takes a few minutes from
-the merge (`DEPLOY_NOW.md` says 3 to 5).
+the merge.
 
 So ask the person: is the build for this merge finished in Railway, and did it deploy or fail? If
-they cannot say, wait and say that the answer below may describe the previous build. A
-verification run against an environment mid-deploy describes neither the old version nor the new
-one, and here a failed build leaves the old one serving.
+they cannot say, step 1 still tells: a `version` that is not the head of `main` means an earlier
+build is the one answering, because the new one is still building or failed. A verification run against
+an environment mid-deploy describes neither the old version nor the new one.
 
-## 1. What should be running
+## 1. What should be running, what is, and whether they match
 
-The intended commit: the head of `main`, or the merge commit of the change under test.
+The intended commit is the head of `main`: a merge to `main` is what Railway deploys, so for a
+merged pull request it is the merge commit. `/api/health` answers `version`: the commit the
+container was built from, which Railway hands the app as `RAILWAY_GIT_COMMIT_SHA`.
+
+Run this as one block. It fetches `main` from the remote now, stops if that fails, and compares
+against the commit that fetch brought, which it prints. It never compares against a `main` this
+clone already had: a clone that could not fetch still names an older `main`, and production still
+on that older commit would read as a match. A merge landing meanwhile cannot move the target
+either.
 
 ```bash
-git fetch origin
-git rev-parse origin/main
-git log -1 --format='%h %s' origin/main
+(
+set -eu
+HOST=https://dialfa-bi-production.up.railway.app
+git fetch origin main || { echo "STOP: git fetch failed, so the head of main is not known. Nothing was compared."; exit 1; }
+WANT=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || { echo "STOP: the fetched commit does not resolve. Nothing was compared."; exit 1; }
+echo "main, fetched just now: $(git log -1 --format='%H %s' "$WANT")"
+HEALTH=$(curl -sS --fail --max-time 30 "$HOST/api/health") || { echo "STOP: /api/health did not answer. Nothing was compared."; exit 1; }
+echo "$HEALTH"
+GOT=$(printf '%s' "$HEALTH" | python -c "import json,sys; print(json.load(sys.stdin)['version'])") || { echo "STOP: the answer has no version. Nothing was compared."; exit 1; }
+echo "want $WANT"
+echo "got  $GOT"
+if [ "$WANT" = "$GOT" ]; then echo "MATCH"; else echo "NO MATCH"; fi
+)
 ```
 
-## 2. What is actually running
+A line starting with `STOP` means there is no answer: say which step failed, fix it (the network,
+the git sign-in, the host) and run the block again. It is not a `NO MATCH`, and it is never a
+`MATCH`.
 
-```bash
-curl -s "$HOST/api/health"
-```
+Read the answer:
 
-It answers `status`, `database` (`connected` or `disconnected`) and a timestamp. A `healthy` with
-`database: connected` says a container is up and reaches the sales base. It does not say which
-container.
+- **`MATCH`.** Production runs the intended commit. This is the only answer that lets you say
+  "deployed".
+- **Another commit.** Production is not running the head of `main`: the new build is still
+  building, or it failed and Railway kept an earlier one serving (on 2026-11-05 the new build died
+  at startup and the previous one kept answering, `82d38f5`), or somebody rolled back by hand in
+  Railway. Wait and run the block again. If it does not change, the build failed: `main` gets
+  fixed or reverted (`docs/runbook.md`, "Rolling production back"). This only says the serving
+  commit is not the head of `main`; whether it is a good one is a separate question, and that
+  section has no procedure for it yet: ask Diego.
+- **`1.0.0`.** The container predates the change that made `version` the commit (2026-12-02). The
+  same case as "another commit".
+- **`unknown`.** The container runs the current code but Railway did not give it
+  `RAILWAY_GIT_COMMIT_SHA`. The commit is unproven: say so, and ask Diego to read the deployment's
+  commit in the Railway dashboard.
 
-## 3. Assert they match
+The rest of the answer is `status`, `database` (`connected`, `disconnected` or `not configured`),
+`xerp` (`ok`, `no responde` or `no configurado`) and a timestamp. `healthy` only says a container
+answers. A `database` other than `connected` means the dashboards and `/mcp` have no sales base
+behind them: report it as a failure, whatever the commit says.
 
-**This cannot be asserted today.** `/api/health` answers a hard-coded `version: 1.0.0` and nothing
-the app serves names its commit (`docs/debt-register.md`, "Nobody can prove which commit production
-runs"). Do not report the commit as verified. Say one of:
-
-- "Diego read the deployment's commit in the Railway dashboard and it is `<sha>`", when he did.
-- "The commit is unproven; the changed behaviour answers on production", after step 4.
-- "Not verified", when neither holds.
-
-A healthy answer after a merge proves nothing about the merge: on 2026-11-05 the new build died at
-startup and the previous one kept answering (`82d38f5`).
-
-## 4. Exercise the behaviour, not just liveness
+## 2. Exercise the behaviour, not just liveness
 
 Run the thing the change actually claimed, in a way that needs no secret and reads no customer row:
 
 ```bash
+HOST=https://dialfa-bi-production.up.railway.app
 # the MCP route is deployed and closed: 401 without a token, 405 on GET (docs/mcp.md, Transport)
 curl -s -o /dev/null -w '%{http_code}\n' -X POST "$HOST/mcp" -H 'Content-Type: application/json' -d '{}'
 curl -s -o /dev/null -w '%{http_code}\n' "$HOST/mcp"
@@ -88,9 +105,9 @@ with a token: that step is Diego's. Tell him exactly what to ask (the tool, the 
 field that should have changed) and report what he saw. The `calidad` tool is the cheapest check
 that the base, the last sync and xERP all answer.
 
-## 5. Report
+## 3. Report
 
-What you ran, what you observed, and explicitly **what this could not prove**: always the commit,
-and anything behind the login or a token that nobody exercised.
+What you ran, what you observed, and explicitly **what this could not prove**: the commit, unless
+step 1 printed `MATCH`, and anything behind the login or a token that nobody exercised.
 
 Production is not shared with anyone, so there is nothing to release afterwards.

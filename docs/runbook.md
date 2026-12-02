@@ -32,6 +32,27 @@ first 8 hex of its sha256 is enough to tell which one.
 
 ---
 
+## Rolling production back
+
+There is no written procedure yet, and nothing here has been rehearsed: there is no staging to try
+one on, and no rollback is recorded before 2026-12-02.
+
+What the platform and the repository support, stated and not proven here:
+
+- Railway can put an earlier deployment back from its dashboard, without a build.
+- A revert of the bad merge can go to `main` through a pull request like any other change; the
+  merge deploys it.
+
+A step-by-step procedure, with a block deciding whether production is serving a bad commit, was
+drafted on 2026-12-02 and withdrawn the same day: three review rounds in a row each found a case
+it decided wrongly (a failed build that leaves production behind `main`, a revert that keeps the
+bad commit in its history, a repaired deployment sent to be reverted again). A procedure for an
+incident has to be right the first time it is read, so it will be written from a rehearsal or a
+real rollback, not from reasoning (`docs/debt-register.md`, "The rollback is not written").
+
+Until then: ask Diego before either path, and record what was actually done under Executed, so the
+procedure can be written from it.
+
 ## Pending
 
 <!--

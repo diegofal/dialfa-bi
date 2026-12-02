@@ -68,10 +68,9 @@ def main():
     if not check_database_connection():
         success = False
         print("\nNote: Database connection failed. Please check:")
-        print("- Server: dialfa.database.windows.net")
-        print("- Username: fp")
-        print("- Password: Ab1234,,,")
-        print("- Databases: SPISA, xERP")
+        print("- SPISA_PG_URL (the sales base) is set in the environment")
+        print("- For xERP: DB_SERVER, DB_USER and DB_PASSWORD, and the ODBC Driver 17")
+        print("- The values come from the environment only (see config.py); none is in the code")
     
     print("\n" + "=" * 50)
     if success:

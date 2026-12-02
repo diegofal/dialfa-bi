@@ -42,9 +42,15 @@ def create_app():
     app = Flask(__name__)
     
     # Configuration
-    app.config['SECRET_KEY'] = 'dialfa-analytics-2025'
     app.config['DEBUG'] = True
     app.config.from_object(Config)
+    if Config.SECRET_KEY_PROBLEM:
+        app.logger.warning("SECRET_KEY is not set and the random key could not be shared between the workers (%s): "
+                           "each worker signs sessions with its own key, so logins fail from one request to the "
+                           "next. Set SECRET_KEY.", Config.SECRET_KEY_PROBLEM)
+    elif not Config.SECRET_KEY_FROM_ENV:
+        app.logger.warning("SECRET_KEY is not set: sessions are signed with a random key that lasts as long as "
+                           "this container, so every deploy logs everyone out. Set SECRET_KEY.")
     
     # Initialize Flask-Login
     login_manager = LoginManager()
@@ -167,13 +173,15 @@ def create_app():
         and never turn into a failed deploy (a down xERP must not block one).
         database: SPISA Postgres "connected" | "disconnected" | "not configured" (real SELECT 1)
         xerp: "ok" | "no responde" | "no configurado"
+        version: the commit this container was built from (Railway sets RAILWAY_GIT_COMMIT_SHA on a deploy from
+                 GitHub), or "unknown". It is what tells a deploy that landed from the previous build still serving.
         """
         return jsonify({
             'status': 'healthy',
             'timestamp': datetime.now().isoformat(),
             'database': _estado(db_manager.postgres_estado, 'disconnected'),
             'xerp': _estado(db_manager.xerp_estado, 'no responde'),
-            'version': '1.0.0'
+            'version': os.environ.get('RAILWAY_GIT_COMMIT_SHA') or 'unknown'
         })
     
     @app.route('/api/system-info')

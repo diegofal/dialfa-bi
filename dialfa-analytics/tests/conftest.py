@@ -5,6 +5,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+# Sin SECRET_KEY, config.py deja una clave al azar en la carpeta temporal de la máquina (test_secret_key.py lo prueba
+# en una carpeta propia). El resto de la suite no tiene por qué escribir ahí.
+os.environ.setdefault("SECRET_KEY", "clave-de-la-suite-" + os.urandom(8).hex())
+
 
 class ConsultaFalsa:
     """`ConsultaFalsa({SQL_X: [filas]})`: devuelve las filas de esa SQL (sin filtrar: el filtro fino es de Python) y

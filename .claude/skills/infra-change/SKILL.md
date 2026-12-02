@@ -29,8 +29,8 @@ What is known from this repository, and what is not:
   every project-level command as if it does.
 - **The rollback.** For a variable: set the previous value again, which only works if the runbook
   entry said what it was (for a secret, where the previous value is kept, never the value). For a
-  bad deploy: not written down anywhere yet (`docs/debt-register.md`); a revert merged to `main`
-  deploys the previous code the same way any merge does.
+  bad deploy: `docs/runbook.md`, "Rolling production back", which names the two supported paths
+  and has no written procedure yet: ask Diego.
 
 ## The sequence
 
