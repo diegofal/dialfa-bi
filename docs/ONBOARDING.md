@@ -23,10 +23,15 @@ Then `CLAUDE.md`'s gotchas, and [mcp.md](mcp.md) for what the numbers mean.
 
 ```bash
 git clone <this repo>
-cd dialfa-analytics
+cd dialfa-bi/dialfa-analytics
 pip install -r requirements.txt
 python -m pytest tests -q
 ```
+
+The push checks are not active on a fresh clone. `.githooks/pre-push` runs Zero's push gates only
+where the Zero plugin is installed and `git config core.hooksPath .githooks` has been set in that
+clone; without either, a push goes through with a warning at most. Until both are in place, treat
+your pushes as unchecked.
 
 The suite passing on a fresh clone is the bar, and it needs no database. If it does not pass, that
 is a bug in the setup and worth fixing as your first contribution, because you are the only person
