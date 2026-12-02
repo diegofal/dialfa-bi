@@ -32,6 +32,62 @@ first 8 hex of its sha256 is enough to tell which one.
 
 ---
 
+## Rolling production back
+
+Written on 2026-12-02 from what the repository and Railway support. **Neither path has been
+rehearsed here**: there is no staging to try one on, and no rollback is recorded before this date.
+The first person to run one corrects this section with what actually happened.
+
+**First, find out what is serving.** Step 1 of the `verify-production` skill prints the commit
+production runs.
+
+- It is an **older commit than `main`**: the bad build never started serving, and Railway kept the
+  previous one. Production is already where a rollback would put it. Nothing to do on Railway; do
+  path B so that `main` stops holding a commit that cannot deploy.
+- It is **the bad commit**: the bad build is serving. Path A puts the previous build back in about
+  the time a container takes to start, with no build; path B takes a review and a build. Do A when
+  minutes matter, and then B either way.
+
+### A. Railway puts the previous build back (Diego, by hand)
+
+In the Railway dashboard: the service, its Deployments list, the last deployment that worked, its
+menu, **Rollback**. Railway restarts that deployment's image. This is a manual change to
+production: it goes through the `infra-change` skill and gets an entry under Executed below, with
+the commit rolled back from and the one rolled back to.
+
+Then run the `verify-production` skill and write down which commit `/api/health` answers.
+
+What it does not do: `main` still holds the bad commit, so **the next merge deploys it again**. Path
+B is what ends the incident.
+
+### B. Revert on `main` (a pull request, like any change)
+
+A change reaches `main` as a merge commit here (`Merge pull request #N ...`), so the revert names
+the first parent with `-m 1`. Fill in the two values and run the block in order from the
+repository; it works in its own worktree and pins the commit it undoes.
+
+```bash
+BAD=<full sha of the merge commit to undo, from git log origin/main>
+NAME=revert-<short name of the change>
+git fetch origin
+git worktree add "../dialfa-bi-$NAME" -b "$NAME" origin/main
+cd "../dialfa-bi-$NAME"
+git revert -m 1 --no-edit "$BAD"
+(cd dialfa-analytics && python -m pytest tests -q)
+GH_TOKEN=$(gh auth token --user diegofal) git push -u origin "$NAME"
+GH_TOKEN=$(gh auth token --user diegofal) gh pr create --base main --head "$NAME" --title "Revert: <the change>" --body "Reverts $BAD: <what broke>."
+```
+
+If the suite fails after the revert, stop: later changes depend on the one being undone, and the
+revert needs a person. The pull request then goes through the code review like any other
+(`docs/working-agreements.md`, section 3), and its merge is the deploy. Afterwards the
+`verify-production` skill has to print `MATCH` for the new head of `main`.
+
+What a revert does not undo: a Railway variable changed by hand (set the previous value again, from
+its runbook entry). Neither base is written by this app, so there is no data to restore.
+
+---
+
 ## Pending
 
 <!--

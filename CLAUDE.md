@@ -33,9 +33,10 @@ is true of this repository and nowhere else.
 | A new MCP token | `cd dialfa-analytics && python scripts/mcp_token.py` (prints the token once and its sha256) |
 | Health | `curl http://localhost:5000/api/health` |
 
-The environment variables are in `dialfa-analytics/config.py` and the table at the end of
-`docs/mcp.md`: `SPISA_PG_URL`, `DIALFA_MCP_TOKENS`, `DB_SERVER` / `DB_USER` / `DB_PASSWORD` (xERP),
-`SECRET_KEY`, `FLASK_DEBUG`, `DIALFA_HOST`, `REDIS_URL`.
+The environment variables are read in `dialfa-analytics/config.py`, `auth/models.py`,
+`routes/mcp.py` and `cache_config.py`, and the table in `RAILWAY_SETUP.md` says what each one does:
+`SPISA_PG_URL`, `DIALFA_MCP_TOKENS`, `ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH`, `SECRET_KEY`,
+`DB_SERVER` / `DB_USER` / `DB_PASSWORD` (xERP), `FLASK_DEBUG`, `DIALFA_HOST`, `REDIS_URL`.
 
 ## Layout
 
@@ -85,7 +86,7 @@ changed behaviour on the deployed app. The production host is `dialfa-bi-product
 (`RAILWAY_SETUP.md`); it answered on 2026-12-02. Going back to the previous build is in
 `docs/runbook.md`, "Rolling production back".
 
-The variables live in the Railway project (`SPISA_PG_URL`, `DIALFA_MCP_TOKENS`, `DB_*`). Changing
+The variables live in the Railway project (the table in `RAILWAY_SETUP.md`). Changing
 one, or anything else by hand on Railway, goes through the **infra-change** skill.
 
 ## The runbook, for this repository
@@ -127,7 +128,13 @@ Written at install from the commits and the docs; nobody was asked. Add what sur
   invoices and orders are live. `libro` is the ledger book (0/1), not cash versus electronic.
 - **Costs are today's**: a new proforma changes old months' margins, because the base keeps no cost
   history. `sync_balances` is rewritten on every sync, so debt growth cannot be computed.
-- **Several documents are older than the code**: `dialfa-analytics/README.md`, `RAILWAY_SETUP.md` and
-  `DEPLOY_NOW.md` describe the Azure-only setup and variable names `config.py` no longer reads, and
-  they carry credential values (see `docs/debt-register.md`). `docs/mcp.md` and `config.py` are current.
+- **Credential values were committed and stay in the history** of a public repository
+  (`docs/debt-register.md` says which, and what Diego rotates). The files no longer print them; do
+  not copy them from the history anywhere.
+- **Without `SECRET_KEY` the app runs on a random key** shared by the workers of one container, and
+  every deploy logs everyone out. The startup log says so.
+- **The older documents under `dialfa-analytics/`** (`AUTH*.md`, `CACH*.md`, `TESTING_AUTH.md`,
+  `FILTROS_DATOS_REPORTES.md`) and `Database_Analysis_Report.md` were written with the features they
+  describe and were not re-read against the code on 2026-12-02. `README.md`, `RAILWAY_SETUP.md`,
+  `docs/mcp.md` and `config.py` are current.
 - **The suite runs on the Python installed here, production on 3.11** (`Dockerfile`).

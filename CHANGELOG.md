@@ -38,6 +38,34 @@ has to do.
 
 ## Unreleased
 
+### The deployment documents say what the code does, and print no credential
+
+**What.** `DEPLOY_NOW.md` is deleted. `RAILWAY_SETUP.md` and `dialfa-analytics/README.md` are
+rewritten against `config.py`, `auth/models.py`, `routes/mcp.py` and `cache_config.py`: how a deploy
+happens, one table of every variable and what happens without it, how to run locally.
+`dialfa-analytics/setup.py` no longer prints a login and password when the connection fails.
+`docs/runbook.md` gains "Rolling production back". `Database_Analysis_Report.md` names its
+customers "Customer A" to "Customer J".
+
+**Why.** The three documents described an Azure-only setup, variables the code does not read
+(`DB_HOST`, `DB_NAME`, `DB_PORT`, `FLASK_ENV`), a Railway project "not connected to GitHub yet", an
+endpoint that does not exist, and they printed a database login, its password and a session key as
+the values to set. What a rollback is was written nowhere. The report listed real customers, two of
+them private persons, with what each owed.
+
+**Decisions.** `DEPLOY_NOW.md` was a one-time guide to a step that is done, so it is gone rather
+than corrected. The README's list of endpoints is replaced by where the routes are defined: the
+hand-kept list had already drifted. Its "key business insights" (totals from September 2025) are
+cut. The rollback section says what Railway and git support and that neither path was rehearsed.
+Removing the values from the files does not remove them from the history of a public repository:
+the rotation is Diego's and `docs/debt-register.md` lists it, value by value, without the values.
+The customer names in the tests and in the MCP's texts were left: changing what the router model
+reads is a decision (same register).
+
+**Breaking.** None: `setup.py` is not imported by anything and documents are not in the image.
+
+**Links.** Branch `debt-cleanup`; no pull request yet.
+
 ### `/api/health` answers the deployed commit
 
 **What.** The `version` field of `/api/health` is now the commit the container was built from

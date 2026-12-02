@@ -52,18 +52,18 @@ This comprehensive analysis of the Dialfa database systems reveals significant o
 - **Unique Customers with Balances:** 37
 
 ### Top Customers by Outstanding Balance
-1. **PAZ LUCAS** - $3,605,169 (No overdue)
-2. **METALPRI** - $2,789,031 ($716,910 overdue)
-3. **PROINDSUR** - $1,991,342 ($716,281 overdue)
-4. **METVAL** - $1,048,245 ($2.69 overdue)
-5. **BRICAVAL** - $633,605 ($65,915 overdue)
+1. **Customer A** - $3,605,169 (No overdue)
+2. **Customer B** - $2,789,031 ($716,910 overdue)
+3. **Customer C** - $1,991,342 ($716,281 overdue)
+4. **Customer D** - $1,048,245 ($2.69 overdue)
+5. **Customer E** - $633,605 ($65,915 overdue)
 
 ### xERP Top Revenue Customers
-1. **CAÑOSIDER S.R.L.** - $329,702,873 (908 orders)
-2. **TUBOS RENARD S.A.** - $147,077,173 (799 orders)
-3. **BUDETTA MARIA LAURA** - $124,286,929 (547 orders)
-4. **BRIDAS EMI GROUP S.A.** - $96,153,213 (252 orders)
-5. **BENEDEJCIC NAHUEL HERNAN** - $84,767,712 (1,081 orders)
+1. **Customer F** - $329,702,873 (908 orders)
+2. **Customer G** - $147,077,173 (799 orders)
+3. **Customer H** - $124,286,929 (547 orders)
+4. **Customer I** - $96,153,213 (252 orders)
+5. **Customer J** - $84,767,712 (1,081 orders)
 
 ---
 
