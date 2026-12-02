@@ -1,0 +1,86 @@
+{
+  "$schema": "https://github.com/diegofal/zero/blob/main/plugins/zero/reference/config.schema.json",
+  "version": 1,
+  "project": {
+    "name": "Dialfa BI",
+    "owner": "diegofal",
+    "repos": [{ "name": ".", "key": "dialfa-bi", "ci": false }],
+    "workspaceRoot": false,
+    "concurrentSessions": 1
+  },
+  "team": {
+    "authors": ["Diego"],
+    "sharedSurfacesGate": true
+  },
+  "tracker": {
+    "kind": "none"
+  },
+  "vcs": {
+    "defaultBase": "main",
+    "branchNaming": "{slug}",
+    "mergeStyle": "merge",
+    "worktrees": {
+      "enabled": true,
+      "path": "../{repo}-{ticket}",
+      "setupCommand": ""
+    }
+  },
+  "logs": {
+    "workLog": { "enabled": true, "path": "docs/work-log/{date}.md", "repo": "." },
+    "runbook": { "enabled": true, "path": "docs/runbook.md", "repo": "." },
+    "changelog": { "enabled": true, "path": "CHANGELOG.md", "repo": "." },
+    "debtRegister": { "enabled": true, "path": "docs/debt-register.md", "repo": "." }
+  },
+  "loggedCommands": {
+    "runbookExtra": [
+      "^railway\\s+(?!.*\\s(--help|-h)(\\s|$))(up|down|redeploy|delete|init|link|unlink|add|run|variables?\\s+.*\\b(set|delete)\\b|environment\\s+(new|delete)|volume\\s+(add|delete|detach|update)|service\\s+delete|domain)\\b"
+    ],
+    "workLogExtra": [],
+    "disableBuiltins": []
+  },
+  "install": {
+    "stages": ["rules", "memory", "gates", "procedures", "autonomy"],
+    "zeroVersion": "0.95.45",
+    "declinedRules": [
+      { "id": "handover.verify-is-not-decide", "reason": "No tracker: there is no ticket and no review state to leave one in. Diego decides in the conversation and on the pull request." },
+      { "id": "deploy.tracker-environment", "reason": "No tracker to label." },
+      { "id": "deploy.resolve-range", "reason": "No tracker: a release range resolves to commits and pull requests, not tickets." },
+      { "id": "deploy.production-gate", "reason": "No tracker statuses to read before production. Production deploys itself from a merge to main, so the merge (review plus Diego's sign-off) is the gate." }
+    ]
+  },
+  "guardrails": {
+    "extraDeny": [],
+    "detectedStacks": [
+      "python (flask, gunicorn, pytest)",
+      "docker (Dockerfile, built by Railway)",
+      "railway (railway.json, Procfile, RAILWAY_SETUP.md)",
+      "postgres (psycopg2 through SPISA_PG_URL, read-only)",
+      "azure sql server (pyodbc, xERP)",
+      "redis (cache, REDIS_URL)",
+      "github (pull requests on diegofal/dialfa-bi)"
+    ],
+    "notes": "Derived 2026-12-01 at install, with nobody to interview: Diego's standing instruction is to take the recommended option, so the list was not walked line by line and nothing came out at his request. Review it and delete what blocks routine work, recording why here. From Railway (the CLI RAILWAY_SETUP.md documents; production deploys itself from main, so no session needs it): up (would deploy a working tree past review), down, delete, environment/volume/service delete, and setting or deleting variables (SPISA_PG_URL, DIALFA_MCP_TOKENS, DB_PASSWORD are secrets held there). From raw SQL access to the sales base and xERP (the app only reads them): DROP DATABASE, DROP SCHEMA, DROP TABLE, TRUNCATE TABLE, matched loosely on purpose. From GitHub: deleting the repository or changing its visibility (DEPLOY_NOW.md and dialfa-analytics/README.md hold credential values in history). Surveyed and not added: railway redeploy, restart and logs (rebuildable or read-only); railway run and railway variables with no verb (they hand production variables to a local process or print them: not destructive, so not a deny rule, but a person's to run); DELETE FROM and UPDATE (the app's connections are read-only and a loose pattern would catch commit messages); the shared-checkout rules git switch / checkout -b (project.concurrentSessions is 1: one worktree, no sessions registry, no branch switches in the reflog). No scoped production rules and no prodResourcePattern: the only production name in the repository is the host dialfa-bi-production.up.railway.app (DEPLOY_NOW.md), and neither the Railway CLI (it acts on the linked project) nor a database URL (it travels in a variable) puts a production name on a command line, so a pattern would match nothing. The two questions detection cannot answer (the command that would ruin the week, a command someone wished they had not run) are not known: nothing in the repository answers them."
+  },
+  "environments": [
+    {
+      "name": "production",
+      "promotion": "auto",
+      "trigger": "A merge to main. Railway's GitHub integration builds the Dockerfile and deploys it (RAILWAY_SETUP.md, Automatic Deployments); nothing is fired by hand.",
+      "healthCheck": "curl -s https://dialfa-bi-production.up.railway.app/api/health",
+      "versionAssertion": "Not possible today, which is an open finding: /api/health answers a hard-coded version 1.0.0 (dialfa-analytics/app.py) and nothing the app serves names the commit it was built from, so a deploy that changed nothing cannot be told from one that landed. Until the app serves its commit, the only proof is the behaviour the change claimed, exercised on the deployed app, and a person reading the deployment's commit in the Railway dashboard.",
+      "shared": false,
+      "skill": "/verify-production"
+    }
+  ],
+  "gates": {
+    "acceptedVersion": "0.95.45",
+    "off": [
+      { "gate": "rollback-gate.cjs", "reason": "Decided at install on 2026-12-01 under Diego's standing instruction to take the recommended option: there is no staging environment to rehearse a rollback on, no production branch and no deploy workflow; production deploys from main through Railway's GitHub integration. What a rollback is here is not written down anywhere in the repository (open finding in docs/debt-register.md)." }
+    ]
+  },
+  "docs": {
+    "homeOfRecord": ".",
+    "agreementsPath": "docs/working-agreements.md",
+    "contextSurfaces": []
+  }
+}

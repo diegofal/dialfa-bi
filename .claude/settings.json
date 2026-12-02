@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(rm -rf /:*)",
+      "Bash(rm -rf ~:*)",
+      "Bash(rm -rf /*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git filter-branch:*)",
+      "Bash(git reflog expire:*)",
+      "Bash(chmod -R 777:*)",
+      "Bash(git worktree add*.claude/worktrees*)",
+      "Bash(git worktree add*/.claude/*)",
+      "Bash(railway up:*)",
+      "Bash(railway down:*)",
+      "Bash(railway delete:*)",
+      "Bash(railway environment delete:*)",
+      "Bash(railway volume delete:*)",
+      "Bash(railway service delete:*)",
+      "Bash(railway variables*set*)",
+      "Bash(railway variable*delete*)",
+      "Bash(*DROP DATABASE*)",
+      "Bash(*DROP SCHEMA*)",
+      "Bash(*DROP TABLE*)",
+      "Bash(*TRUNCATE TABLE*)",
+      "Bash(gh repo delete:*)",
+      "Bash(gh repo edit*--visibility*)"
+    ]
+  }
+}

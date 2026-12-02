@@ -1,0 +1,27 @@
+# Claude Code and Zero: machine-local state stays out, the shared config is tracked
+.claude/*
+!.claude/settings.json
+!.claude/zero.config.json
+!.claude/review-ledger.jsonl
+!.claude/rules/
+!.claude/skills/
+!.claude/scripts/
+.claude/procedures.local.json
+*.local.json
+*.local.jsonl
+
+# The procedures package's own skills: written per machine by its install.cjs, with this
+# machine's path to the package inside them. This repository's skills (verify-production,
+# infra-change, seed-test-data) are tracked.
+.claude/skills/review-pr/
+.claude/skills/start-ticket/
+.claude/skills/finish-ticket/
+.claude/skills/explain/
+.agents/skills/review-pr/
+.agents/skills/start-ticket/
+.agents/skills/finish-ticket/
+.agents/skills/explain/
+
+# Secrets never land here
+.env
+.env.*

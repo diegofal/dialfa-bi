@@ -1,0 +1,12 @@
+{
+  "why": "Who may sign a pull request's head off before it merges. Written by /zero autonomy on 2026-12-01: Diego is the only developer and the one who approves merges and releases, answered for Diego under his standing instruction to take the recommended option (nobody was interviewed). scripts/approval-gate.cjs reads it: a merge needs a sign-off from one of these people on the head being merged unless required is false, and a merge touching a protected path needs one whatever required says, unless protected is false beside a false required.",
+  "rule": "Nothing merges until one of these people has signed its head off.",
+  "marker": "zero:approved",
+  "checkedOn": "Not checked against GitHub at install (no remote service was touched): the login is the owner in the origin remote, diegofal/dialfa-bi.",
+  "approvers": [
+    {
+      "login": "diegofal",
+      "name": "Diego"
+    }
+  ]
+}

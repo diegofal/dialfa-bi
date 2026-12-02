@@ -1,0 +1,2 @@
+# The push hook is a bash script: CRLF would break it on checkout (core.autocrlf is on here)
+.githooks/* text eol=lf
