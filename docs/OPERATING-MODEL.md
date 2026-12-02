@@ -25,7 +25,8 @@ on GitHub (`.claude/rules/approvers.json`), and since 2026-12-02 that file asks 
 it fail for the reason it expected.
 
 **Verify.** Runs the suite and reports failures as failures. Says what the suite cannot prove: that
-a SQL statement runs on the real base, and which commit production runs.
+a SQL statement runs on the real base, and that a merge reached production (the
+`verify-production` skill reads the deployed commit for that).
 
 **Remember.** Keeps the changelog, the docs (`docs/mcp.md` above all), the debt register and the
 work log current, in the same change rather than as a follow-up.

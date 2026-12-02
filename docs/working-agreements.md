@@ -220,11 +220,11 @@ git merge-base --is-ancestor <branch> main && git worktree remove <the path> && 
 **Report only what you have checked.** Not what should work, not what the code appears to do.
 
 - "The tests pass" means you ran them and watched them pass, in this working tree, now.
-- "It is deployed" means you asserted the running version equals the intended commit. Today the app
-  cannot say which commit it runs (`/api/health` answers a fixed `1.0.0`), so the honest sentence is
-  "merged, and the behaviour I changed answers on production", or "merged, not verified". A health
-  endpoint returning 200 survives a deploy that changed nothing, and here a failed build leaves the
-  previous one serving.
+- "It is deployed" means you asserted the running version equals the intended commit: `/api/health`
+  answers the commit it was built from in `version`, and the `verify-production` skill compares it
+  with the head of `main`. When it answers `unknown` or another commit, the honest sentence is
+  "merged, not verified". A health endpoint returning 200 survives a deploy that changed nothing,
+  and here a failed build leaves the previous one serving.
 - **A failed test is reported as a failure.** Never as "should work once X".
 
 When you cannot verify something, say so explicitly and say what would be needed. An honest "I could
@@ -342,9 +342,9 @@ merge:
 3. **The irreversible step is `gh pr merge`, and nobody confirms it.** It waits on the recorded
    code review only (section 3). Before it runs, the session says which pull request, which head
    commit, and that merging deploys it.
-4. **Then assert the version**, not the badge, with the `verify-production` skill. Today that
-   assertion is the changed behaviour answering on production, because the app does not serve its
-   commit; say which of the two you have.
+4. **Then assert the version**, not the badge, with the `verify-production` skill: the commit
+   `/api/health` answers against the head of `main`, and then the changed behaviour answering on
+   production. Say which of the two you have.
 5. **Record it.** A work-log entry for the merge. A manual Railway change (a variable, a redeploy
    by hand) goes in the runbook, through the `infra-change` skill.
 <!-- /zero:rule -->

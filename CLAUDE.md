@@ -78,11 +78,12 @@ One environment, production, on Railway. A merge to `main` deploys by itself: Ra
 integration builds the `Dockerfile` and starts gunicorn (`RAILWAY_SETUP.md`); `railway.json` makes
 `/api/health` the health check. Nothing is deployed by hand and there is no deploy skill.
 
-**Nobody can currently prove which commit production runs.** `/api/health` answers a hard-coded
-version `1.0.0`, and nothing the app serves names its commit. The **verify-production** skill
-(`.claude/skills/verify-production/`) does what can be done: the health check, then the changed
-behaviour on the deployed app. The production host this repository records is
-`dialfa-bi-production.up.railway.app` (`DEPLOY_NOW.md`); it was not checked at install.
+`/api/health` answers the commit the container was built from in `version` (Railway's
+`RAILWAY_GIT_COMMIT_SHA`; `unknown` when the variable is not there). The **verify-production** skill
+(`.claude/skills/verify-production/`) compares it with the head of `main`, then exercises the
+changed behaviour on the deployed app. The production host is `dialfa-bi-production.up.railway.app`
+(`RAILWAY_SETUP.md`); it answered on 2026-12-02. Going back to the previous build is in
+`docs/runbook.md`, "Rolling production back".
 
 The variables live in the Railway project (`SPISA_PG_URL`, `DIALFA_MCP_TOKENS`, `DB_*`). Changing
 one, or anything else by hand on Railway, goes through the **infra-change** skill.

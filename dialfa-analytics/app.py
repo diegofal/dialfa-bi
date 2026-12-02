@@ -169,13 +169,15 @@ def create_app():
         and never turn into a failed deploy (a down xERP must not block one).
         database: SPISA Postgres "connected" | "disconnected" | "not configured" (real SELECT 1)
         xerp: "ok" | "no responde" | "no configurado"
+        version: the commit this container was built from (Railway sets RAILWAY_GIT_COMMIT_SHA on a deploy from
+                 GitHub), or "unknown". It is what tells a deploy that landed from the previous build still serving.
         """
         return jsonify({
             'status': 'healthy',
             'timestamp': datetime.now().isoformat(),
             'database': _estado(db_manager.postgres_estado, 'disconnected'),
             'xerp': _estado(db_manager.xerp_estado, 'no responde'),
-            'version': '1.0.0'
+            'version': os.environ.get('RAILWAY_GIT_COMMIT_SHA') or 'unknown'
         })
     
     @app.route('/api/system-info')

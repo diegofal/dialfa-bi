@@ -38,6 +38,25 @@ has to do.
 
 ## Unreleased
 
+### `/api/health` answers the deployed commit
+
+**What.** The `version` field of `/api/health` is now the commit the container was built from
+(Railway's `RAILWAY_GIT_COMMIT_SHA`), or `unknown` when the variable is not there. It used to be a
+hard-coded `1.0.0`. The `verify-production` skill compares it with the head of `main`.
+
+**Why.** Nobody could prove which commit production ran: on 2026-11-05 a build died at startup, the
+previous one kept answering and the health check stayed green (`82d38f5`).
+
+**Decisions.** The field keeps its name: the dashboard's status badge reads only `status`, and
+nothing in the repository reads `version`. `unknown` rather than a failure when the variable is
+missing, because the health check must never block a deploy. That Railway sets the variable on this
+service is taken from Railway's documentation, not observed: the first deploy of this change shows
+it, and `unknown` there means the commit stays unproven.
+
+**Breaking.** A caller that compared `version` with `1.0.0` would have to stop; none is known.
+
+**Links.** Branch `debt-cleanup`; no pull request yet.
+
 ### No session key in the code: random when `SECRET_KEY` is not set
 
 **What.** `config.py` and `app.py` no longer carry a literal `SECRET_KEY`. With the variable set,
