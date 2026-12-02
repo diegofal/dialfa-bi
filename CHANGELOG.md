@@ -38,6 +38,31 @@ has to do.
 
 ## Unreleased
 
+### No session key in the code: random when `SECRET_KEY` is not set
+
+**What.** `config.py` and `app.py` no longer carry a literal `SECRET_KEY`. With the variable set,
+nothing changes. Without it the app still starts, signs sessions with a random key and warns at
+startup (`SECRET_KEY is not set...`), never printing the key.
+
+**Why.** The fallback was a constant in a public repository: on any deployment without the
+variable, anyone could sign themselves an admin session. The key that used to be the fallback, and
+the one `DEPLOY_NOW.md` printed as the value to set, are both public for good (they stay in the
+history): `docs/debt-register.md` says what Diego has to rotate.
+
+**Decisions.** Startup does not fail without the variable: production's variables cannot be read
+from the repository, and a merge deploys by itself. The random key is one per container, not one per
+process: gunicorn runs 4 workers that each import `config.py`, so a per-process key would have a
+session signed by one worker refused by the next. The first worker writes the key to a file only its
+user can read in the temp directory, atomically, and the others read it; if that fails the key is
+per process. A gunicorn `--preload` would also share it and was not taken: it changes how every
+worker gets its database engines. The suite ran here (Windows, Python 3.12) and in a
+`python:3.11-slim` container as a non-root user, where the POSIX permission check is exercised.
+
+**Breaking.** If production has no `SECRET_KEY`, everyone is logged out once by this deploy and
+again by every later one, until the variable is set. If it has one, nothing.
+
+**Links.** Branch `debt-cleanup`; no pull request yet.
+
 ### The human sign-off before a merge is off
 
 **What.** `.claude/rules/approvers.json` now says `required: false` and `protected: false`. A merge

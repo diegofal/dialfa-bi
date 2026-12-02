@@ -42,9 +42,11 @@ def create_app():
     app = Flask(__name__)
     
     # Configuration
-    app.config['SECRET_KEY'] = 'dialfa-analytics-2025'
     app.config['DEBUG'] = True
     app.config.from_object(Config)
+    if not Config.SECRET_KEY_FROM_ENV:
+        app.logger.warning("SECRET_KEY is not set: sessions are signed with a random key that lasts as long as "
+                           "this container, so every deploy logs everyone out. Set SECRET_KEY.")
     
     # Initialize Flask-Login
     login_manager = LoginManager()
