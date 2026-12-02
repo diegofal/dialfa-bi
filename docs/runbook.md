@@ -34,105 +34,24 @@ first 8 hex of its sha256 is enough to tell which one.
 
 ## Rolling production back
 
-Written on 2026-12-02 from what the repository and Railway support. **Neither path has been
-rehearsed here**: there is no staging to try one on, and no rollback is recorded before this date.
-The first person to run one corrects this section with what actually happened.
+There is no written procedure yet, and nothing here has been rehearsed: there is no staging to try
+one on, and no rollback is recorded before 2026-12-02.
 
-**First, find out whether the bad commit is in what is serving.** Three things are needed: the
-commit production runs (step 1 of the `verify-production` skill prints it as `got`), the bad commit
-(the merge commit on `main` that brought the defect), and whether the first contains the second.
-That production runs a commit older than the head of `main` proves nothing by itself: if the bad
-commit deployed and a later merge then failed to build, production is behind `main` and is still
-serving the bad commit.
+What the platform and the repository support, stated and not proven here:
 
-Fill in the two values and run the block. It fetches `main` first and stops if that fails, so it
-never answers from a `main` this clone already had.
+- Railway can put an earlier deployment back from its dashboard, without a build.
+- A revert of the bad merge can go to `main` through a pull request like any other change; the
+  merge deploys it.
 
-```bash
-(
-set -eu
-SERVING=<the full sha /api/health answers in version>
-BAD=<full sha of the merge commit that brought the defect>
-FIX=<full sha of the merge commit that reverted or fixed it, or leave empty if there is none yet>
-git fetch origin main || { echo "STOP: git fetch failed. Nothing was decided."; exit 1; }
-git cat-file -e "$SERVING^{commit}" || { echo "STOP: this clone does not have the serving commit. Nothing was decided."; exit 1; }
-git merge-base --is-ancestor "$BAD" FETCH_HEAD || { echo "STOP: the bad commit is not on the main just fetched. Check the sha."; exit 1; }
-if [ -n "$FIX" ]; then
-  git merge-base --is-ancestor "$BAD" "$FIX" || { echo "STOP: the fix does not come after the bad commit. Check the shas."; exit 1; }
-fi
-if ! git merge-base --is-ancestor "$BAD" "$SERVING"; then
-  echo "NOT SERVING IT: production runs $SERVING, which does not contain $BAD"
-elif [ -n "$FIX" ] && git merge-base --is-ancestor "$FIX" "$SERVING"; then
-  echo "NOT SERVING IT: production runs $SERVING, which contains $BAD and its fix $FIX"
-else
-  echo "SERVING THE BAD COMMIT: production runs $SERVING, which contains $BAD and no fix for it"
-fi
-)
-```
+A step-by-step procedure, with a block deciding whether production is serving a bad commit, was
+drafted on 2026-12-02 and withdrawn the same day: three review rounds in a row each found a case
+it decided wrongly (a failed build that leaves production behind `main`, a revert that keeps the
+bad commit in its history, a repaired deployment sent to be reverted again). A procedure for an
+incident has to be right the first time it is read, so it will be written from a rehearsal or a
+real rollback, not from reasoning (`docs/debt-register.md`, "The rollback is not written").
 
-- **`SERVING THE BAD COMMIT`**: the bad build is serving, whether production is at the head of
-  `main` or behind it. Path A puts an earlier build back in about the time a container takes to
-  start, with no build; path B takes a review and a build. Do A when minutes matter, and then B
-  either way. The deployment to roll back to is the last one known to be good: one built from a
-  commit that does not contain the bad one, or that contains it together with its fix (the same
-  block, with that deployment's commit as `SERVING`, has to print `NOT SERVING IT`). Containing the
-  bad commit is not the defect by itself: once a revert or a fix has merged, every later commit
-  contains both, which is why the block asks for `FIX`.
-- **`NOT SERVING IT`**: the bad build never started serving and Railway kept an earlier one.
-  Nothing to do on Railway; do path B so that `main` stops holding a commit that cannot deploy.
-  This says the serving build does not have this defect, not that it is good in every other way.
-- **`STOP`, or `version` answers `unknown` or `1.0.0`**: what is serving is not known. Ask Diego
-  to read the serving deployment's commit in the Railway dashboard and run the block with it. Do
-  not assume either answer.
-
-### A. Railway puts the previous build back (Diego, by hand)
-
-In the Railway dashboard: the service, its Deployments list, the last deployment known to be good
-(above: its commit does not contain the bad one), its menu, **Rollback**. Railway restarts that deployment's image. This is a manual change to
-production: it goes through the `infra-change` skill and gets an entry under Executed below, with
-the commit rolled back from and the one rolled back to.
-
-Then run the `verify-production` skill and write down which commit `/api/health` answers.
-
-What it does not do: `main` still holds the bad commit, so **the next merge deploys it again**. Path
-B is what ends the incident.
-
-### B. Revert on `main` (a pull request, like any change)
-
-A change reaches `main` as a merge commit here (`Merge pull request #N ...`), so the revert names
-the first parent with `-m 1`. Fill in the two values and run the block from the
-repository as one block. It works in its own worktree, cut from the `main` it fetches at that
-moment, and pins the commit it undoes. **Every step runs only if the one before it worked**: a
-failed fetch, worktree, revert or test run stops the block there, and nothing is pushed.
-
-```bash
-(
-set -eu
-BAD=<full sha of the merge commit to undo>
-NAME=revert-<short name of the change>
-git fetch origin main || { echo "STOP: git fetch failed. Nothing was created."; exit 1; }
-BASE=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || { echo "STOP: the fetched commit does not resolve. Nothing was created."; exit 1; }
-echo "main, fetched just now: $(git log -1 --format='%H %s' "$BASE")"
-git merge-base --is-ancestor "$BAD" "$BASE" || { echo "STOP: $BAD is not on the main just fetched. Nothing was created."; exit 1; }
-git worktree add "../dialfa-bi-$NAME" -b "$NAME" "$BASE" || { echo "STOP: the worktree was not created."; exit 1; }
-cd "../dialfa-bi-$NAME" || { echo "STOP: the worktree is not there."; exit 1; }
-git revert -m 1 --no-edit "$BAD" || { echo "STOP: the revert did not apply. Nothing was pushed; it needs a person."; exit 1; }
-(cd dialfa-analytics && python -m pytest tests -q) || { echo "STOP: the suite fails after the revert. Nothing was pushed; it needs a person."; exit 1; }
-GH_TOKEN=$(gh auth token --user diegofal) git push -u origin "$NAME" || { echo "STOP: the push failed. No pull request was opened."; exit 1; }
-GH_TOKEN=$(gh auth token --user diegofal) gh pr create --base main --head "$NAME" --title "Revert: <the change>" --body "Reverts $BAD: <what broke>."
-)
-```
-
-A line starting with `STOP` means the block ended there and nothing after it ran. When the suite
-fails after the revert, later changes depend on the one being undone, and the revert needs a
-person; the worktree stays for them to look at. The pull request then goes through the code review like any other
-(`docs/working-agreements.md`, section 3), and its merge is the deploy. Afterwards the
-`verify-production` skill has to print `MATCH` for the new head of `main`.
-
-What a revert does not undo: a Railway variable changed by hand (set the previous value again, from
-its runbook entry). Neither base is written by this app, so there is no data to restore.
-
----
+Until then: ask Diego before either path, and record what was actually done under Executed, so the
+procedure can be written from it.
 
 ## Pending
 

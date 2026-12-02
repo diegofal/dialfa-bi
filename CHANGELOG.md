@@ -44,7 +44,8 @@ has to do.
 rewritten against `config.py`, `auth/models.py`, `routes/mcp.py` and `cache_config.py`: how a deploy
 happens, one table of every variable and what happens without it, how to run locally.
 `dialfa-analytics/setup.py` no longer prints a login and password when the connection fails.
-`docs/runbook.md` gains "Rolling production back". `Database_Analysis_Report.md` names its
+`docs/runbook.md` gains "Rolling production back", which names the two supported paths and no
+procedure yet. `Database_Analysis_Report.md` names its
 customers "Customer A" to "Customer J".
 
 **Why.** The three documents described an Azure-only setup, variables the code does not read

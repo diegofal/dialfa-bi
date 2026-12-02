@@ -103,18 +103,19 @@ company's ERP data, behind a firewall rule.
 **Estimated cost to pay.** Minutes each for items 2 and 3. Item 1 depends on what else uses that
 login.
 
-### The rollback is written and has never been rehearsed
+### The rollback is not written
 
 | | |
 | --- | --- |
-| **Added** | 2026-12-01; rewritten 2026-12-02 when the steps were written |
+| **Added** | 2026-12-01; rewritten 2026-12-02 when a drafted procedure was withdrawn |
 | **Where** | `docs/runbook.md`, "Rolling production back" |
 | **Decided by** | Nobody yet |
 
-**What it is.** The two paths the repository and Railway support are written down: Railway's
-rollback of the previous deployment, and a revert merged to `main`. Neither was run: there is no
-staging to rehearse on, which is why Zero's rollback gate stays off, and a rehearsal on production
-is a production change. The Railway path is as Railway documents it, not as observed here.
+**What it is.** The runbook names the two paths the repository and Railway support (Railway's
+rollback of an earlier deployment, and a revert merged to `main`) and no steps. A step-by-step
+procedure was drafted on 2026-12-02 and withdrawn: three review rounds each found a case its
+decision block got wrong. Neither path was ever run: there is no staging to rehearse on, which is
+why Zero's rollback gate stays off, and a rehearsal on production is a production change.
 
 **What it costs while it stands.** The first rollback tests the instructions during an incident.
 
@@ -262,8 +263,8 @@ _Nothing deferred by decision yet._
 - **Documents older than the code** (found 2026-12-01). Paid 2026-12-02: `DEPLOY_NOW.md` deleted,
   `RAILWAY_SETUP.md` and `dialfa-analytics/README.md` rewritten against `config.py`. `CHANGELOG.md`,
   "The deployment documents say what the code does".
-- **What a rollback is, is not written down** (found 2026-12-01). Written 2026-12-02 in
-  `docs/runbook.md`; what is left is the entry "The rollback is written and has never been
-  rehearsed".
+- **What a rollback is, is not written down** (found 2026-12-01). Not paid: the two supported
+  paths are named in `docs/runbook.md` since 2026-12-02, and the open entry is "The rollback is
+  not written".
 - **A session key in the code** (part of the credentials finding of 2026-12-01). Paid 2026-12-02:
   `CHANGELOG.md`, "No session key in the code". The rotation is still open, above.

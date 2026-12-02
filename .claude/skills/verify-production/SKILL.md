@@ -74,8 +74,8 @@ Read the answer:
   at startup and the previous one kept answering, `82d38f5`), or somebody rolled back by hand in
   Railway. Wait and run the block again. If it does not change, the build failed: `main` gets
   fixed or reverted (`docs/runbook.md`, "Rolling production back"). This only says the serving
-  commit is not the head of `main`; whether it is a good one is a separate question, answered in
-  that section.
+  commit is not the head of `main`; whether it is a good one is a separate question, and that
+  section has no procedure for it yet: ask Diego.
 - **`1.0.0`.** The container predates the change that made `version` the commit (2026-12-02). The
   same case as "another commit".
 - **`unknown`.** The container runs the current code but Railway did not give it

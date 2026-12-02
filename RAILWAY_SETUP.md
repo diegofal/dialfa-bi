@@ -70,4 +70,5 @@ session.
 
 ## Going back to the previous build
 
-`docs/runbook.md`, "Rolling production back".
+Not written as a procedure yet. `docs/runbook.md`, "Rolling production back", names the two
+supported paths.

@@ -83,8 +83,8 @@ integration builds the `Dockerfile` and starts gunicorn (`RAILWAY_SETUP.md`); `r
 `RAILWAY_GIT_COMMIT_SHA`; `unknown` when the variable is not there). The **verify-production** skill
 (`.claude/skills/verify-production/`) compares it with the head of `main`, then exercises the
 changed behaviour on the deployed app. The production host is `dialfa-bi-production.up.railway.app`
-(`RAILWAY_SETUP.md`); it answered on 2026-12-02. Going back to the previous build is in
-`docs/runbook.md`, "Rolling production back".
+(`RAILWAY_SETUP.md`); it answered on 2026-12-02. Going back to the previous build has no written procedure yet:
+`docs/runbook.md`, "Rolling production back", names the two supported paths.
 
 The variables live in the Railway project (the table in `RAILWAY_SETUP.md`). Changing
 one, or anything else by hand on Railway, goes through the **infra-change** skill.

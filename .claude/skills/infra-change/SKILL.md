@@ -29,8 +29,8 @@ What is known from this repository, and what is not:
   every project-level command as if it does.
 - **The rollback.** For a variable: set the previous value again, which only works if the runbook
   entry said what it was (for a secret, where the previous value is kept, never the value). For a
-  bad deploy: `docs/runbook.md`, "Rolling production back" (Railway's rollback of the previous
-  deployment, then a revert merged to `main`). Written, never rehearsed.
+  bad deploy: `docs/runbook.md`, "Rolling production back", which names the two supported paths
+  and has no written procedure yet: ask Diego.
 
 ## The sequence
 
