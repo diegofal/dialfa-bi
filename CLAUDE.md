@@ -132,7 +132,9 @@ Written at install from the commits and the docs; nobody was asked. Add what sur
   (`docs/debt-register.md` says which, and what Diego rotates). The files no longer print them; do
   not copy them from the history anywhere.
 - **Without `SECRET_KEY` the app runs on a random key** shared by the workers of one container, and
-  every deploy logs everyone out. The startup log says so.
+  every deploy logs everyone out. The startup log says so. If that key cannot be shared (no
+  writable temp directory, say) each worker draws its own and logins fail from one request to the
+  next: the startup log has a different warning for that, with the reason.
 - **The older documents under `dialfa-analytics/`** (`AUTH*.md`, `CACH*.md`, `TESTING_AUTH.md`,
   `FILTROS_DATOS_REPORTES.md`) and `Database_Analysis_Report.md` were written with the features they
   describe and were not re-read against the code on 2026-12-02. `README.md`, `RAILWAY_SETUP.md`,

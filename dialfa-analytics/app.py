@@ -44,7 +44,11 @@ def create_app():
     # Configuration
     app.config['DEBUG'] = True
     app.config.from_object(Config)
-    if not Config.SECRET_KEY_FROM_ENV:
+    if Config.SECRET_KEY_PROBLEM:
+        app.logger.warning("SECRET_KEY is not set and the random key could not be shared between the workers (%s): "
+                           "each worker signs sessions with its own key, so logins fail from one request to the "
+                           "next. Set SECRET_KEY.", Config.SECRET_KEY_PROBLEM)
+    elif not Config.SECRET_KEY_FROM_ENV:
         app.logger.warning("SECRET_KEY is not set: sessions are signed with a random key that lasts as long as "
                            "this container, so every deploy logs everyone out. Set SECRET_KEY.")
     

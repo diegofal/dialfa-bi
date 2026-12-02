@@ -100,8 +100,12 @@ history): `docs/debt-register.md` says what Diego has to rotate.
 from the repository, and a merge deploys by itself. The random key is one per container, not one per
 process: gunicorn runs 4 workers that each import `config.py`, so a per-process key would have a
 session signed by one worker refused by the next. The first worker writes the key to a file only its
-user can read in the temp directory, atomically, and the others read it; if that fails the key is
-per process. A gunicorn `--preload` would also share it and was not taken: it changes how every
+user can read in the temp directory, atomically, and the others read it. If that fails in any way
+(no temp directory, no permission, no hard links, a file there that is empty, partial, unreadable
+or somebody else's) the key is per process and nothing raises: `config.py` is imported at startup.
+The workers then sign with different keys and logins fail from one request to the next, so startup
+logs a different warning for it, with the reason and the fix (set `SECRET_KEY`); no second sharing
+mechanism was added. A gunicorn `--preload` would also share it and was not taken: it changes how every
 worker gets its database engines. The suite ran here (Windows, Python 3.12) and in a
 `python:3.11-slim` container as a non-root user, where the POSIX permission check is exercised.
 

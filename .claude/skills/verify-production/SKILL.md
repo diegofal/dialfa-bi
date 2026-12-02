@@ -29,8 +29,8 @@ whether a build is running shows only in the Railway dashboard. A build takes a 
 the merge.
 
 So ask the person: is the build for this merge finished in Railway, and did it deploy or fail? If
-they cannot say, step 1 still tells: a `version` that is an older commit means the previous build
-is the one answering, because the new one is still building or failed. A verification run against
+they cannot say, step 1 still tells: a `version` that is not the head of `main` means an earlier
+build is the one answering, because the new one is still building or failed. A verification run against
 an environment mid-deploy describes neither the old version nor the new one.
 
 ## 1. What should be running, what is, and whether they match
@@ -39,30 +39,43 @@ The intended commit is the head of `main`: a merge to `main` is what Railway dep
 merged pull request it is the merge commit. `/api/health` answers `version`: the commit the
 container was built from, which Railway hands the app as `RAILWAY_GIT_COMMIT_SHA`.
 
-Run this as one block. It reads `origin/main` once and compares against that value, so a merge
-landing meanwhile cannot move the target.
+Run this as one block. It fetches `main` from the remote now, stops if that fails, and compares
+against the commit that fetch brought, which it prints. It never compares against a `main` this
+clone already had: a clone that could not fetch still names an older `main`, and production still
+on that older commit would read as a match. A merge landing meanwhile cannot move the target
+either.
 
 ```bash
+(
+set -eu
 HOST=https://dialfa-bi-production.up.railway.app
-git fetch origin
-WANT=$(git rev-parse origin/main)
-git log -1 --format='%h %s' "$WANT"
-HEALTH=$(curl -s "$HOST/api/health")
+git fetch origin main || { echo "STOP: git fetch failed, so the head of main is not known. Nothing was compared."; exit 1; }
+WANT=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || { echo "STOP: the fetched commit does not resolve. Nothing was compared."; exit 1; }
+echo "main, fetched just now: $(git log -1 --format='%H %s' "$WANT")"
+HEALTH=$(curl -sS --fail --max-time 30 "$HOST/api/health") || { echo "STOP: /api/health did not answer. Nothing was compared."; exit 1; }
 echo "$HEALTH"
-GOT=$(printf '%s' "$HEALTH" | python -c "import json,sys; print(json.load(sys.stdin).get('version'))")
+GOT=$(printf '%s' "$HEALTH" | python -c "import json,sys; print(json.load(sys.stdin)['version'])") || { echo "STOP: the answer has no version. Nothing was compared."; exit 1; }
 echo "want $WANT"
 echo "got  $GOT"
-[ "$WANT" = "$GOT" ] && echo "MATCH" || echo "NO MATCH"
+if [ "$WANT" = "$GOT" ]; then echo "MATCH"; else echo "NO MATCH"; fi
+)
 ```
+
+A line starting with `STOP` means there is no answer: say which step failed, fix it (the network,
+the git sign-in, the host) and run the block again. It is not a `NO MATCH`, and it is never a
+`MATCH`.
 
 Read the answer:
 
 - **`MATCH`.** Production runs the intended commit. This is the only answer that lets you say
   "deployed".
-- **Another commit.** The previous build is still serving: the new one is building, or it failed
-  (on 2026-11-05 the new build died at startup and the previous one kept answering, `82d38f5`).
-  Wait and run the block again. If it does not change, the build failed: `main` gets fixed or
-  reverted (`docs/runbook.md`, "Rolling production back").
+- **Another commit.** Production is not running the head of `main`: the new build is still
+  building, or it failed and Railway kept an earlier one serving (on 2026-11-05 the new build died
+  at startup and the previous one kept answering, `82d38f5`), or somebody rolled back by hand in
+  Railway. Wait and run the block again. If it does not change, the build failed: `main` gets
+  fixed or reverted (`docs/runbook.md`, "Rolling production back"). This only says the serving
+  commit is not the head of `main`; whether it is a good one is a separate question, answered in
+  that section.
 - **`1.0.0`.** The container predates the change that made `version` the commit (2026-12-02). The
   same case as "another commit".
 - **`unknown`.** The container runs the current code but Railway did not give it

@@ -12,38 +12,58 @@ load_dotenv()
 SECRET_KEY_FILE = 'dialfa-bi-session-key'
 
 
+class _NotShared(Exception):
+    """What is in the key file's place cannot be used as the shared key."""
+
+
+def _key_in_file(directory):
+    directory = directory or tempfile.gettempdir()
+    path = os.path.join(directory, SECRET_KEY_FILE)
+    if not os.path.lexists(path):
+        fd, tmp = tempfile.mkstemp(dir=directory, prefix=SECRET_KEY_FILE + '.')   # mode 0600
+        try:
+            with os.fdopen(fd, 'w', encoding='ascii') as f:
+                f.write(secrets.token_hex(32))
+            try:
+                os.link(tmp, path)
+            except FileExistsError:
+                pass      # another worker got there first: its key is the one read below
+        finally:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+    info = os.lstat(path)
+    if not stat.S_ISREG(info.st_mode):
+        raise _NotShared('%s is not a regular file' % path)
+    if hasattr(os, 'getuid') and (info.st_uid != os.getuid() or info.st_mode & 0o077):
+        raise _NotShared('%s belongs to another user or is open to others' % path)
+    with open(path, 'rb') as f:
+        key = f.read(200).strip()
+    if len(key) != 64 or any(c not in b'0123456789abcdef' for c in key):
+        raise _NotShared('%s does not hold a key (empty, partial or not ours)' % path)
+    return key.decode('ascii')
+
+
 def shared_random_key(directory=None):
-    """The session key when SECRET_KEY is not set: random, never a constant in the code.
+    """The session key when SECRET_KEY is not set: random, never a constant in the code. Returns (key, problem).
 
     gunicorn starts several workers and each one imports this module, so a key drawn per process would sign a
     session in one worker that the next one rejects. The first worker writes its random key to a file only this
     user can read, in the temp directory, and the others read it: one key per container, gone with it. The file
-    is created whole and atomically (a hard link fails if another worker got there first). If the file cannot be
-    written, or what is there is not ours or not a key, the key is random for this process alone."""
-    path = os.path.join(directory or tempfile.gettempdir(), SECRET_KEY_FILE)
+    is created whole and atomically (a hard link fails if another worker got there first).
+
+    This runs at import, so it never raises. If the file cannot be written or read, or what is there is not ours
+    or not a key, the key is random for this process alone and `problem` says why (never the key): the workers
+    then do not share a key, and app.py says so at startup. `problem` is None when the key is the shared one."""
     try:
-        if not os.path.lexists(path):
-            fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=SECRET_KEY_FILE + '.')   # mode 0600
-            try:
-                with os.fdopen(fd, 'w') as f:
-                    f.write(secrets.token_hex(32))
-                try:
-                    os.link(tmp, path)
-                except FileExistsError:
-                    pass
-            finally:
-                os.unlink(tmp)
-        info = os.lstat(path)
-        ours = stat.S_ISREG(info.st_mode) and (
-            not hasattr(os, 'getuid') or (info.st_uid == os.getuid() and not info.st_mode & 0o077))
-        if ours:
-            with open(path) as f:
-                key = f.read().strip()
-            if len(key) == 64 and all(c in '0123456789abcdef' for c in key):
-                return key
-    except OSError:
-        pass
-    return secrets.token_hex(32)
+        return _key_in_file(directory), None
+    except _NotShared as e:
+        problem = str(e)
+    except Exception as e:      # no temp directory, no permission, no hard links, anything else: still a key
+        problem = '%s while creating or reading the key file' % type(e).__name__
+    return secrets.token_hex(32), problem
+
 
 class Config:
     # Azure SQL Server (xERP and the old SPISA). No default user or password: they come only from the
@@ -74,8 +94,11 @@ class Config:
     # The key that signs the login session comes from the environment (a Railway variable). Without it the app
     # still starts, on a random key (shared_random_key): sessions end when the container is replaced, and
     # app.py warns at startup. There is no default value in the code.
+    # SECRET_KEY_PROBLEM is why that random key could not be shared between the workers (None when it is shared,
+    # or when the variable is set).
     SECRET_KEY_FROM_ENV = bool(os.environ.get('SECRET_KEY'))
-    SECRET_KEY = os.environ.get('SECRET_KEY') or shared_random_key()
+    SECRET_KEY, SECRET_KEY_PROBLEM = (
+        (os.environ['SECRET_KEY'], None) if SECRET_KEY_FROM_ENV else shared_random_key())
     DEBUG = os.environ.get('FLASK_DEBUG', 'False').lower() == 'true'
     
     # Analytics Configuration
