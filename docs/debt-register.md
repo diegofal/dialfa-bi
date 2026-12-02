@@ -31,72 +31,97 @@ was the right call then*, *What it costs while it stands*, *The trigger*, *Estim
 
 ---
 
-## Found at install, waiting on a decision
+## Found, waiting on a decision
 
-Found on 2026-12-01 by reading the repository. Nobody has decided to defer these yet, so they are
-not debt until Diego says "later" (move it to Open, with a trigger) or fixes it.
+Found by reading the repository, at install on 2026-12-01 or in the debt pass of 2026-12-02 (each
+entry says which). Nobody has decided to defer these yet, so they are not debt until Diego says
+"later" (move it to Open, with a trigger) or fixes it.
 
-### Nobody can prove which commit production runs
-
-| | |
-| --- | --- |
-| **Added** | 2026-12-01 |
-| **Where** | `dialfa-analytics/app.py`, `/api/health` |
-| **Decided by** | Nobody yet |
-
-**What it is.** `/api/health` answers a hard-coded `version: 1.0.0`, and nothing the app serves
-names the commit it was built from.
-
-**What it costs while it stands.** A deploy that changed nothing cannot be told from one that
-landed. It already happened once: on 2026-11-05 the new build died at startup, the April build kept
-answering and the health check stayed green (`82d38f5`).
-
-**A trigger to consider.** The next merge whose effect cannot be seen from outside (a refactor, a
-dependency change).
-
-**Estimated cost to pay.** Small: serve the commit from an environment variable in `/api/health`.
-Which variable Railway sets for it is not known from this repository.
-
-### Credential values in committed files
+### Credential values are public in the history: three things to rotate
 
 | | |
 | --- | --- |
-| **Added** | 2026-12-01 |
-| **Where** | `DEPLOY_NOW.md`, `dialfa-analytics/README.md`, `dialfa-analytics/auth/models.py`, and the fallback `SECRET_KEY` in `dialfa-analytics/config.py` and `app.py` |
-| **Decided by** | Nobody yet |
+| **Added** | 2026-12-01; made exact on 2026-12-02 |
+| **Where** | The history of a public repository. File and line numbers below are as of `96cfab4`, the `main` before the values were removed |
+| **Decided by** | Nobody yet. Rotating is Diego's: it is a change on Azure and on Railway |
 
-**What it is.** Two documents print a database user and password and a Flask secret key as the
-values to set; the login module defines the dashboard's users with their passwords in the source;
-the secret key has a literal fallback. Whether any of them is still valid was not checked: no
-service was touched at install.
+**What it is.** The files no longer print the values (2026-12-02), and the app no longer ships a
+session key. That does not make any of them secret again: the repository is public, every value
+below is in its history, and rewriting history is denied here. Whether each one is still live was
+not checked, because production's variables and the Azure server cannot be read from a session.
+Each item is closed by rotating, or by Diego confirming the value is dead.
 
-**What it costs while it stands.** Anyone who can read the repository or its history reads them.
-Removing the lines does not remove them from history, and rewriting history is denied here; if a
-value is live, rotating it is the fix.
+1. **The Azure SQL Server login's password** (the server `DB_SERVER` defaults to; xERP and the old
+   SPISA live on it). The login name and its password were printed together in:
+   - `DEPLOY_NOW.md` lines 25 and 26 (since `4076b4d`, 2025-10-01; the file is now deleted)
+   - `dialfa-analytics/README.md` lines 184 and 185 (since `e91d684`, 2025-09-26)
+   - `dialfa-analytics/setup.py` lines 72 and 73 (since `e91d684`)
+   - `dialfa-analytics/config.py` lines 12 and 13, as defaults (from `e91d684` until `35682af`,
+     2026-11-04)
 
-**A trigger to consider.** Now, for any value that is still live. Otherwise, before anyone else is
-given access to the repository.
+   **To rotate:** change that login's password on the Azure SQL Server (as the server admin, on
+   `master`: `ALTER LOGIN [<the login>] WITH PASSWORD = '<new>'`; if it is a user contained in
+   each database instead, `ALTER USER` in xERP and in SPISA). Then set the new value in the Railway
+   variable `DB_PASSWORD` (the `infra-change` skill; the service restarts) and in anything else
+   that signs in with that login, which this repository cannot list. The Azure firewall limits who
+   can try the password; it does not make the password unknown.
 
-**Estimated cost to pay.** Not known: it depends on which values are live and where each is used.
+2. **The session key, `SECRET_KEY`.** Two values are public:
+   - the one `DEPLOY_NOW.md` line 22 gave as the value to set in Railway (since `4076b4d`)
+   - the fallback the code used when the variable was not set: `dialfa-analytics/app.py` line 45
+     and `dialfa-analytics/config.py` line 35 (since `e91d684`, until 2026-12-02)
 
-### What a rollback is, is not written down
+   With either of them a person can sign a session cookie for the dashboard's admin without knowing
+   its password, and read everything behind the login. **If Railway's `SECRET_KEY` is the value from
+   `DEPLOY_NOW.md`, the change of 2026-12-02 does not help: the variable wins.** If the variable
+   was never set, production has been on the fallback, and that change replaces it with a random
+   key on its first deploy.
+
+   **To rotate:** in his own terminal, `python -c "import secrets; print(secrets.token_hex(32))"`,
+   and set the output as the Railway variable `SECRET_KEY` (the `infra-change` skill). Everyone is
+   logged out once. Do this whatever the variable holds today: it also stops every deploy logging
+   everyone out.
+
+3. **The two dashboard passwords that used to be in the code.** `dialfa-analytics/auth/models.py`
+   lines 35 and 43 defined two users with literal passwords (from `4076b4d`, 2025-10-01, until
+   `6700ddb`, 2026-11-05), and `AUTHENTICATION.md`, `TESTING_AUTH.md` and the README of those
+   commits repeat them. The code no longer accepts them: the only user is the one in
+   `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH`.
+
+   **To check:** that the password behind `ADMIN_PASSWORD_HASH` is not one of those two. If it is,
+   `cd dialfa-analytics && python scripts/admin_hash.py` with a new password, and set the hash in
+   Railway.
+
+Not a secret, for completeness: `DEPLOY_NOW.md` line 6 carried the Railway project's id in a URL.
+
+**What it costs while it stands.** Item 2 is the one with reach: the dashboard is on a public host
+and shows customers by name, what each owes and their payments. Item 1 is a database login to the
+company's ERP data, behind a firewall rule.
+
+**A trigger to consider.** Now.
+
+**Estimated cost to pay.** Minutes each for items 2 and 3. Item 1 depends on what else uses that
+login.
+
+### The rollback is written and has never been rehearsed
 
 | | |
 | --- | --- |
-| **Added** | 2026-12-01 |
-| **Where** | Production on Railway |
+| **Added** | 2026-12-01; rewritten 2026-12-02 when the steps were written |
+| **Where** | `docs/runbook.md`, "Rolling production back" |
 | **Decided by** | Nobody yet |
 
-**What it is.** No document says how production goes back to the previous build: a revert merged to
-`main`, or something in Railway. Nothing in the repository shows it was ever rehearsed, and there is
-no staging to rehearse it on, which is why Zero's rollback gate is off.
+**What it is.** The two paths the repository and Railway support are written down: Railway's
+rollback of the previous deployment, and a revert merged to `main`. Neither was run: there is no
+staging to rehearse on, which is why Zero's rollback gate stays off, and a rehearsal on production
+is a production change. The Railway path is as Railway documents it, not as observed here.
 
-**What it costs while it stands.** The first rollback is improvised, during an incident.
+**What it costs while it stands.** The first rollback tests the instructions during an incident.
 
-**A trigger to consider.** The first bad deploy, or the first time the dashboard matters on a
-deadline.
+**A trigger to consider.** The first bad deploy; or a quiet hour in which Diego rolls production
+back one deployment and forward again, and corrects the section with what he saw.
 
-**Estimated cost to pay.** An hour to try a revert and write the steps into `docs/runbook.md`.
+**Estimated cost to pay.** Half an hour.
 
 ### Dependency ranges open at the top
 
@@ -110,31 +135,84 @@ deadline.
 so each Railway build installs whatever is newest that day.
 
 **What it costs while it stands.** A build can break on a release nobody chose, as SQLAlchemy 2.1
-did, and the local suite cannot see it because it runs on what is installed here.
+did, and the local suite cannot see it because it runs on what is installed here. One data point:
+on 2026-12-02 the suite passed in a `python:3.11-slim` container with the newest versions the
+ranges allowed that day. It says nothing about the next day's.
 
 **A trigger to consider.** The next deploy broken by a dependency.
 
-**Estimated cost to pay.** Small: pin to the versions the suite runs on.
+**Estimated cost to pay.** Small: pin to the versions the suite runs on. The versions were left
+alone on 2026-12-02 on purpose: choosing them is a decision, and a pin that differs from what
+production runs today is itself a deploy risk.
 
-### Documents older than the code
+### Real customer names in the tests, the MCP's texts and the history
 
 | | |
 | --- | --- |
-| **Added** | 2026-12-01 |
-| **Where** | `dialfa-analytics/README.md`, `RAILWAY_SETUP.md`, `DEPLOY_NOW.md` |
+| **Added** | 2026-12-02 |
+| **Where** | `dialfa-analytics/tests/test_cobranzas.py`, `tests/test_mcp.py`, `routes/mcp.py`, `analytics/cobranzas.py`, `docs/mcp.md`; the history of `Database_Analysis_Report.md` |
 | **Decided by** | Nobody yet |
 
-**What it is.** They describe the Azure-only setup, variable names `config.py` does not read
-(`DB_HOST`, `DB_NAME`), and a Railway project "not connected to GitHub yet" beside "automatic
-deployment is now configured". `docs/mcp.md` and `config.py` are the current ones.
+**What it is.** `Database_Analysis_Report.md` listed ten customers by name, two of them private
+persons, with their balances and revenue. The names were replaced with "Customer A" to "Customer J"
+on 2026-12-02; they remain in the history, and the report still carries the company's totals. The
+fake rows in the tests, the examples in the MCP's tool descriptions and `docs/mcp.md` use the names
+of some of the same customers, with invented amounts.
 
-**What it costs while it stands.** A new reader configures the wrong variables, and the install
-could not tell from them alone which production facts are current: the production host and the
-automatic deploy are recorded as those documents state them.
+**What it costs while it stands.** A public repository names who Dialfa sells to, and its history
+says how much some of them owed in September 2025.
 
-**A trigger to consider.** The next change to the deploy or the configuration.
+**The decision wanted.** Two, both Diego's. Whether the repository stays public (changing its
+visibility is denied to a session). And whether the tests and the MCP's texts move to invented
+names: the examples in `routes/mcp.py` are what the router model reads in production, so that is a
+change to what agents see, not a rename.
 
-**Estimated cost to pay.** An hour, most of it deleting.
+**Estimated cost to pay.** An hour for the rename, with the suite as the check.
+
+### Three small things in the code, seen while reading
+
+| | |
+| --- | --- |
+| **Added** | 2026-12-02 |
+| **Where** | `dialfa-analytics/cache_config.py`, `dialfa-analytics/app.py` |
+| **Decided by** | Nobody yet |
+
+**What it is.**
+
+- `cache_config.py` logs the first 20 characters of `REDIS_URL` at startup. For a URL shaped
+  `redis://default:<password>@host` that is the first four characters of the password, in the log.
+- `/api/system-info`, `/clear_session` and `/api/my-ip` answer without a login. The first one
+  counts customers and transactions through the old SQL Server connection; the last one calls three
+  outside services on every request and, on an error, answers with the request's headers.
+- `app.py` sets `DEBUG = True` one line before `config.py` overrides it. It has no effect, and it
+  reads as if it did.
+
+**What it costs while it stands.** Little each. The first is a piece of a secret in a log; the
+second is a public route that costs outbound calls.
+
+**A trigger to consider.** The next change that touches either file.
+
+**Estimated cost to pay.** Under an hour for the three, with a test for each route.
+
+### Production's `database` answered "disconnected" once on 2026-12-02
+
+| | |
+| --- | --- |
+| **Added** | 2026-12-02 |
+| **Where** | Production, `GET /api/health` |
+| **Decided by** | Nobody yet |
+
+**What it is.** Two reads of the public health check eight minutes apart: `database: disconnected`
+at 10:18 and `database: connected` at 10:26 (the timestamps the app answered, its own clock), both
+`xerp: ok`. Nothing was deployed in between. The health check runs a real `SELECT 1` in whichever
+of the 4 workers takes the request, so one worker with a broken connection would look like this.
+It was not investigated: the logs are on Railway.
+
+**What it costs while it stands.** Not known. If one worker loses the sales base, a share of the
+dashboard's and the MCP's requests fail.
+
+**The decision wanted.** Diego reads the Railway log around that time for the warning
+`Health probe` or a connection error, and says whether it is worth a change.
 
 ### A green review now deploys to production with no person in between
 
@@ -153,8 +231,7 @@ itself: nothing is deployed by hand, the deploy is the merge.
 
 **What it costs while it stands.** A change the review passed and that is wrong reaches the app
 that reads Dialfa's commercial data before a person has looked. There is no CI and no staging
-below it, nobody can prove which commit production runs, and what a rollback is, is not written
-down (the entries above).
+below it, and the rollback has never been rehearsed (the entry above).
 
 **A trigger to consider.** Diego reading this entry: confirm it (move it to Open with a trigger,
 such as the first bad deploy that a person's look would have caught), or turn the sign-off back on
@@ -178,4 +255,15 @@ _Nothing deferred by decision yet._
   believe entries here are real and not a graveyard.
 -->
 
-_Nothing yet._
+- **Nobody can prove which commit production runs** (found 2026-12-01). Paid 2026-12-02:
+  `/api/health` answers the deployed commit and `verify-production` asserts it. `CHANGELOG.md`,
+  "`/api/health` answers the deployed commit". Still to be seen on the first deploy: that Railway
+  hands the variable to this service.
+- **Documents older than the code** (found 2026-12-01). Paid 2026-12-02: `DEPLOY_NOW.md` deleted,
+  `RAILWAY_SETUP.md` and `dialfa-analytics/README.md` rewritten against `config.py`. `CHANGELOG.md`,
+  "The deployment documents say what the code does".
+- **What a rollback is, is not written down** (found 2026-12-01). Written 2026-12-02 in
+  `docs/runbook.md`; what is left is the entry "The rollback is written and has never been
+  rehearsed".
+- **A session key in the code** (part of the credentials finding of 2026-12-01). Paid 2026-12-02:
+  `CHANGELOG.md`, "No session key in the code". The rotation is still open, above.
