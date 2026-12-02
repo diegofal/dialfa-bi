@@ -53,13 +53,19 @@ never answers from a `main` this clone already had.
 set -eu
 SERVING=<the full sha /api/health answers in version>
 BAD=<full sha of the merge commit that brought the defect>
+FIX=<full sha of the merge commit that reverted or fixed it, or leave empty if there is none yet>
 git fetch origin main || { echo "STOP: git fetch failed. Nothing was decided."; exit 1; }
 git cat-file -e "$SERVING^{commit}" || { echo "STOP: this clone does not have the serving commit. Nothing was decided."; exit 1; }
 git merge-base --is-ancestor "$BAD" FETCH_HEAD || { echo "STOP: the bad commit is not on the main just fetched. Check the sha."; exit 1; }
-if git merge-base --is-ancestor "$BAD" "$SERVING"; then
-  echo "SERVING THE BAD COMMIT: production runs $SERVING, which contains $BAD"
-else
+if [ -n "$FIX" ]; then
+  git merge-base --is-ancestor "$BAD" "$FIX" || { echo "STOP: the fix does not come after the bad commit. Check the shas."; exit 1; }
+fi
+if ! git merge-base --is-ancestor "$BAD" "$SERVING"; then
   echo "NOT SERVING IT: production runs $SERVING, which does not contain $BAD"
+elif [ -n "$FIX" ] && git merge-base --is-ancestor "$FIX" "$SERVING"; then
+  echo "NOT SERVING IT: production runs $SERVING, which contains $BAD and its fix $FIX"
+else
+  echo "SERVING THE BAD COMMIT: production runs $SERVING, which contains $BAD and no fix for it"
 fi
 )
 ```
@@ -68,8 +74,10 @@ fi
   `main` or behind it. Path A puts an earlier build back in about the time a container takes to
   start, with no build; path B takes a review and a build. Do A when minutes matter, and then B
   either way. The deployment to roll back to is the last one known to be good: one built from a
-  commit that does not contain the bad one (the same block, with that deployment's commit as
-  `SERVING`, has to print `NOT SERVING IT`).
+  commit that does not contain the bad one, or that contains it together with its fix (the same
+  block, with that deployment's commit as `SERVING`, has to print `NOT SERVING IT`). Containing the
+  bad commit is not the defect by itself: once a revert or a fix has merged, every later commit
+  contains both, which is why the block asks for `FIX`.
 - **`NOT SERVING IT`**: the bad build never started serving and Railway kept an earlier one.
   Nothing to do on Railway; do path B so that `main` stops holding a commit that cannot deploy.
   This says the serving build does not have this defect, not that it is good in every other way.
