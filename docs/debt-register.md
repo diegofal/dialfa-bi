@@ -136,6 +136,33 @@ automatic deploy are recorded as those documents state them.
 
 **Estimated cost to pay.** An hour, most of it deleting.
 
+### A green review now deploys to production with no person in between
+
+| | |
+| --- | --- |
+| **Added** | 2026-12-02 |
+| **Where** | `.claude/rules/approvers.json`, `docs/working-agreements.md` section 3 |
+| **Decided by** | Diego decided the sign-off off on 2026-12-02; he has not yet confirmed this consequence of it |
+
+**What it is.** Not found at install: it follows from the decision of 2026-12-02. The sign-off
+before a merge is off, and under autopilot a session merges on a green code review without anyone
+saying "merge". On this repository a merge to `main` is the production deploy (Railway builds and
+deploys it by itself), so the code review is the only thing between a change and production.
+Autopilot's stop before "a production deploy" is not a stop here unless it is applied to the merge
+itself: nothing is deployed by hand, the deploy is the merge.
+
+**What it costs while it stands.** A change the review passed and that is wrong reaches the app
+that reads Dialfa's commercial data before a person has looked. There is no CI and no staging
+below it, nobody can prove which commit production runs, and what a rollback is, is not written
+down (the entries above).
+
+**A trigger to consider.** Diego reading this entry: confirm it (move it to Open with a trigger,
+such as the first bad deploy that a person's look would have caught), or turn the sign-off back on
+for this repository alone (`required: true` in `.claude/rules/approvers.json`).
+
+**Estimated cost to pay.** Minutes: one line in `.claude/rules/approvers.json` and the sentence in
+the working agreements, section 3.
+
 ---
 
 ## Open

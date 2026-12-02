@@ -159,9 +159,12 @@ no stash you care about.
 
 <!-- zero:rule pr.review-before-merge since=0.94.184 section=3 -->
 **Review before merge.** Nothing merges to `main` until its pull request's head commit carries a
-recorded code review, or a skip with its reason. Diego's sign-off is on the same head commit too
-(`.claude/rules/approvers.json`), and merging is still its own explicit yes. Here that matters more
-than usual: the merge is the deploy.
+recorded code review, or a skip with its reason. That review is the only gate on a merge: since
+2026-12-02, by Diego's decision, a merge needs neither his sign-off on the head nor his saying
+"merge" (`.claude/rules/approvers.json`: `required` and `protected` are false, and the names stay
+as who would sign if it is turned back on). Under autopilot the session goes from a green review to
+the merge by itself. Here that has one plain consequence: the merge is the deploy, so a green review
+followed by the autopilot merge is a production deploy with no person in between.
 <!-- /zero:rule -->
 
 <!-- zero:rule review.rounds-are-a-persons since=0.94.200 section=3 -->
@@ -233,8 +236,8 @@ knowledge until it is expensive.
 The line for asking is not difficulty, it is **reversibility and reach**:
 
 - **A question is not a work order.** "Could we...?" gets an answer, not an unrequested change.
-- **Merging is its own approval.** Explicit, per pull request, every time. A passing suite is never
-  consent, and a merge here is a production deploy.
+- **Merging waits on the review, not on a person.** Section 3 has the rule. A passing suite is
+  never consent, the recorded code review is, and a merge here is a production deploy.
 - **Every write to a shared surface gates separately.** The pull request on GitHub, the Railway
   project and its variables, production. Approval for one write is not approval for the next, and a
   broad "close this out" authorizes the work and the draft, not the posting. Nothing on production
@@ -336,8 +339,9 @@ merge:
 1. **Preflight.** Before the merge: the branch is up to date with `origin/main` and the full local
    gate passed on it. Stop if anything fails.
 2. **Parity with the rung below.** There is none here; say so rather than skipping the step silently.
-3. **One explicit confirm, immediately before the irreversible step.** The step is `gh pr merge`.
-   The confirm names the pull request, its head commit, and that merging deploys it.
+3. **The irreversible step is `gh pr merge`, and nobody confirms it.** It waits on the recorded
+   code review only (section 3). Before it runs, the session says which pull request, which head
+   commit, and that merging deploys it.
 4. **Then assert the version**, not the badge, with the `verify-production` skill. Today that
    assertion is the changed behaviour answering on production, because the app does not serve its
    commit; say which of the two you have.

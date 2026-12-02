@@ -60,7 +60,8 @@ Two things surprise people:
 - **The failing test comes first**, and you watch it fail before writing the implementation. Not a
   formality: a test that passes before the code exists is testing nothing, and this is how you find
   out.
-- **Merging is a separate approval**, every time, and **a merge is a production deploy**.
+- **A merge waits on a recorded code review and on nobody's yes** (working agreements, section 3),
+  and **a merge is a production deploy**.
 
 ## 4. Where the record lives
 

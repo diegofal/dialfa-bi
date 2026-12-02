@@ -10,10 +10,12 @@
 
 Who does what on Dialfa BI, written down rather than assumed. The division below is the whole
 basis on which agent-driven work is safe to accept: not because the agent is trusted to be right,
-but because everything irreversible passes through a person first.
+but because what is irreversible passes through a gate first. One of those gates is not a person:
+a merge, which here is the production deploy, passes through a recorded code review and nobody
+else (working agreements, section 3).
 
-The team is one developer, Diego, and the agents he runs. He approves merges and releases, as
-`diegofal` on GitHub (`.claude/rules/approvers.json`).
+The team is one developer, Diego, and the agents he runs. He is the named approver, as `diegofal`
+on GitHub (`.claude/rules/approvers.json`), and since 2026-12-02 that file asks for no sign-off.
 
 ---
 
@@ -35,8 +37,9 @@ work log current, in the same change rather than as a follow-up.
 
 **Direction.** What gets built, and in what order. An agent proposing work is a proposal.
 
-**Merges and releases.** Each one an explicit, per-action approval, and here they are the same act:
-a merge to `main` deploys to production. A passing suite is never consent.
+**Merges and releases.** Not held by a person since 2026-12-02: the working agreements, section 3,
+have the rule. They are the same act here, a merge to `main` deploys to production. A passing
+suite is never consent.
 
 **Shared surfaces.** Nothing posts to a pull request, changes a Railway variable or touches
 production on momentum. Approval for one write is not approval for the next.
@@ -57,7 +60,7 @@ answer is to ask, and then to write down what was decided.
 | A request's scope is ambiguous | Diego | Agent explains it back and names the ambiguity |
 | A test fails | Agent | Fixes it, or reports it unfixed; never reports around it |
 | A design changes during review | Diego | Agent updates the changelog entry in the same PR |
-| A PR is ready | Diego signs off and merges | Agent reports what verified it, and that merging deploys |
+| A PR is ready | The recorded code review | Agent merges on a green review and reports what verified it, and that the merge deployed |
 | The merge deployed | Diego reads the build in Railway | Agent runs `verify-production` and says what it could not prove |
 | A number has to be checked on the real base | Diego runs it | Agent says exactly what to ask and what to compare |
 | A Railway variable has to change | Diego runs it | Agent prepares it through `infra-change` and records it |
@@ -67,7 +70,8 @@ answer is to ask, and then to write down what was decided.
 
 `.claude/rules/worker-ceiling.json` is the list. Open: the bookkeeping after a merge (the handover
 move, the work-log pull request, pushing the review ledger's rows). Closed: the sign-off, the merge,
-decisions, and everything that reaches production.
+decisions, and everything that reaches production. That list is about a headless board worker; a
+merge by a person's session follows the working agreements, section 3.
 
 ## Shared resources
 

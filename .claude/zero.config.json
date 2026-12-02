@@ -45,7 +45,7 @@
       { "id": "handover.verify-is-not-decide", "reason": "No tracker: there is no ticket and no review state to leave one in. Diego decides in the conversation and on the pull request." },
       { "id": "deploy.tracker-environment", "reason": "No tracker to label." },
       { "id": "deploy.resolve-range", "reason": "No tracker: a release range resolves to commits and pull requests, not tickets." },
-      { "id": "deploy.production-gate", "reason": "No tracker statuses to read before production. Production deploys itself from a merge to main, so the merge (review plus Diego's sign-off) is the gate." }
+      { "id": "deploy.production-gate", "reason": "No tracker statuses to read before production. Production deploys itself from a merge to main, so the merge, on its recorded code review, is the gate (no sign-off since 2026-12-02: docs/working-agreements.md, section 3)." }
     ]
   },
   "guardrails": {
